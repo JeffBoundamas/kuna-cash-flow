@@ -34,6 +34,9 @@ Deno.serve(async (req) => {
       body: string;
       related_tontine_id: string | null;
     }> = [];
+    // WhatsApp variables kept aside (same index as notifications), never inserted
+    const waVars: string[][] = [];
+    const fmt = (n: number) => `${n.toLocaleString("fr-FR")} FCFA`;
 
     for (const tontine of tontines ?? []) {
       const { data: members } = await supabase
@@ -86,6 +89,7 @@ Deno.serve(async (req) => {
             body: `Votre cotisation de ${tontine.contribution_amount.toLocaleString("fr-FR")} FCFA pour ${tontine.name} est due dans 3 jours (le ${dueDateFormatted}).`,
             related_tontine_id: tontine.id,
           });
+          waVars.push([fmt(tontine.contribution_amount), tontine.name, dueDateFormatted]);
         }
       }
 
@@ -123,6 +127,7 @@ Deno.serve(async (req) => {
               body: `Votre cotisation pour ${tontine.name} était due hier. N'oubliez pas de l'enregistrer.`,
               related_tontine_id: tontine.id,
             });
+          waVars.push([tontine.name]);
           }
         }
       }
@@ -153,6 +158,7 @@ Deno.serve(async (req) => {
               body: `Vous recevrez le pot de ${potAmount.toLocaleString("fr-FR")} FCFA de ${tontine.name} dans 7 jours !`,
               related_tontine_id: tontine.id,
             });
+          waVars.push([fmt(potAmount), tontine.name]);
           }
         }
       }
@@ -201,6 +207,7 @@ Deno.serve(async (req) => {
             body: `${label} de ${amountStr} FCFA envers ${ob.person_name} échoit le ${dueDateFormatted}.`,
             related_tontine_id: ob.linked_tontine_id,
           });
+          waVars.push([fmt(ob.remaining_amount), ob.person_name, dueDateFormatted]);
         }
       }
 
@@ -229,20 +236,57 @@ Deno.serve(async (req) => {
             body: `${label} de ${amountStr} FCFA envers ${ob.person_name} était dû hier. Pensez à le régulariser.`,
             related_tontine_id: ob.linked_tontine_id,
           });
+          waVars.push([fmt(ob.remaining_amount), ob.person_name]);
         }
       }
     }
 
     // Batch insert all notifications
+    let whatsappCalled = 0;
     if (notifications.length > 0) {
-      const { error: insertErr } = await supabase
+      const { data: inserted, error: insertErr } = await supabase
         .from("notifications")
-        .insert(notifications);
+        .insert(notifications)
+        .select("id, user_id, type");
       if (insertErr) throw insertErr;
+
+      // ── WHATSAPP (account owner only, never tontine members) ──
+      try {
+        const userIds = [...new Set((inserted ?? []).map((n) => n.user_id))];
+        if (userIds.length > 0) {
+          const [{ data: prefsRows }, { data: profileRows }] = await Promise.all([
+            supabase.from("notification_preferences").select("*").in("user_id", userIds),
+            supabase.from("profiles").select("user_id, phone").in("user_id", userIds),
+          ]);
+          const prefsBy = new Map((prefsRows ?? []).map((p) => [p.user_id, p as Record<string, unknown>]));
+          const phoneBy = new Map((profileRows ?? []).map((p) => [p.user_id, p.phone as string | null]));
+
+          for (let i = 0; i < (inserted ?? []).length; i++) {
+            const n = inserted![i];
+            const p = prefsBy.get(n.user_id);
+            const phone = phoneBy.get(n.user_id);
+            const ok = p?.whatsapp_opt_in === true && p?.whatsapp_enabled === true && p?.[n.type] === true &&
+              !!phone && /^\+[1-9]\d{7,14}$/.test(phone);
+            if (!ok) continue;
+            try {
+              await fetch(`${supabaseUrl}/functions/v1/send-whatsapp`, {
+                method: "POST",
+                headers: { Authorization: `Bearer ${serviceRoleKey}`, "Content-Type": "application/json" },
+                body: JSON.stringify({ user_id: n.user_id, notification_type: n.type, variables: waVars[i] ?? [], notification_id: n.id }),
+              });
+              whatsappCalled++;
+            } catch (e) {
+              console.error("send-whatsapp call failed:", (e as Error).message);
+            }
+          }
+        }
+      } catch (e) {
+        console.error("WhatsApp dispatch failed:", (e as Error).message);
+      }
     }
 
     return new Response(
-      JSON.stringify({ generated: notifications.length }),
+      JSON.stringify({ generated: notifications.length, whatsapp_called: whatsappCalled }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {

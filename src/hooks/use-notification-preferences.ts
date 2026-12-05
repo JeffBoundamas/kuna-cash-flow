@@ -8,6 +8,9 @@ export interface NotificationPreferences {
   pot_upcoming: boolean;
   obligation_reminder: boolean;
   obligation_late: boolean;
+  whatsapp_opt_in: boolean;
+  whatsapp_opt_in_at: string | null;
+  whatsapp_enabled: boolean;
 }
 
 const DEFAULTS: NotificationPreferences = {
@@ -16,6 +19,9 @@ const DEFAULTS: NotificationPreferences = {
   pot_upcoming: true,
   obligation_reminder: true,
   obligation_late: true,
+  whatsapp_opt_in: false,
+  whatsapp_opt_in_at: null,
+  whatsapp_enabled: false,
 };
 
 export const useNotificationPreferences = () => {
@@ -35,6 +41,9 @@ export const useNotificationPreferences = () => {
         pot_upcoming: data.pot_upcoming,
         obligation_reminder: data.obligation_reminder,
         obligation_late: data.obligation_late,
+        whatsapp_opt_in: data.whatsapp_opt_in,
+        whatsapp_opt_in_at: data.whatsapp_opt_in_at,
+        whatsapp_enabled: data.whatsapp_enabled,
       };
     },
     enabled: !!user,
@@ -58,5 +67,22 @@ export const useUpdateNotificationPreference = () => {
     },
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ["notification_preferences"] }),
+  });
+};
+
+export const useProfilePhone = () => {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["profile_phone", user?.id],
+    queryFn: async (): Promise<string | null> => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("phone")
+        .eq("user_id", user!.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data?.phone ?? null;
+    },
+    enabled: !!user,
   });
 };

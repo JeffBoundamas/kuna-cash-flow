@@ -321,6 +321,9 @@ export type Database = {
           pot_upcoming: boolean
           updated_at: string
           user_id: string
+          whatsapp_enabled: boolean
+          whatsapp_opt_in: boolean
+          whatsapp_opt_in_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -333,6 +336,9 @@ export type Database = {
           pot_upcoming?: boolean
           updated_at?: string
           user_id: string
+          whatsapp_enabled?: boolean
+          whatsapp_opt_in?: boolean
+          whatsapp_opt_in_at?: string | null
         }
         Update: {
           cotisation_late?: boolean
@@ -344,6 +350,9 @@ export type Database = {
           pot_upcoming?: boolean
           updated_at?: string
           user_id?: string
+          whatsapp_enabled?: boolean
+          whatsapp_opt_in?: boolean
+          whatsapp_opt_in_at?: string | null
         }
         Relationships: []
       }
@@ -992,6 +1001,54 @@ export type Database = {
             columns: ["payment_method_id"]
             isOneToOne: false
             referencedRelation: "payment_methods"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_log: {
+        Row: {
+          created_at: string
+          id: string
+          notification_id: string | null
+          notification_type: string
+          provider: string | null
+          provider_message_id: string | null
+          reason: string | null
+          status: string
+          template_name: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          notification_id?: string | null
+          notification_type: string
+          provider?: string | null
+          provider_message_id?: string | null
+          reason?: string | null
+          status: string
+          template_name?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          notification_id?: string | null
+          notification_type?: string
+          provider?: string | null
+          provider_message_id?: string | null
+          reason?: string | null
+          status?: string
+          template_name?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_log_notification_id_fkey"
+            columns: ["notification_id"]
+            isOneToOne: true
+            referencedRelation: "notifications"
             referencedColumns: ["id"]
           },
         ]

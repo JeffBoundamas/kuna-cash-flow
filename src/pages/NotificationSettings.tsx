@@ -1,10 +1,14 @@
-import { ArrowLeft, Bell, Coins, AlertTriangle, PartyPopper, HandCoins } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { ArrowLeft, Bell, MessageCircle, Coins, AlertTriangle, PartyPopper, HandCoins } from "lucide-react";
+import { useNavigate, Link } from "react-router-dom";
+import { Checkbox } from "@/components/ui/checkbox";
+import { isValidE164 } from "@/lib/phone";
 import { Switch } from "@/components/ui/switch";
-import { useNotificationPreferences, useUpdateNotificationPreference, type NotificationPreferences } from "@/hooks/use-notification-preferences";
+import { useNotificationPreferences, useUpdateNotificationPreference, useProfilePhone, type NotificationPreferences } from "@/hooks/use-notification-preferences";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const items: { key: keyof NotificationPreferences; icon: React.ElementType; label: string; desc: string }[] = [
+type ToggleKey = "cotisation_reminder" | "cotisation_late" | "pot_upcoming" | "obligation_reminder" | "obligation_late";
+
+const items: { key: ToggleKey; icon: React.ElementType; label: string; desc: string }[] = [
   { key: "cotisation_reminder", icon: Coins, label: "Rappels de cotisation", desc: "3 jours avant l'échéance d'une cotisation tontine" },
   { key: "cotisation_late", icon: AlertTriangle, label: "Cotisations en retard", desc: "Alerte si une cotisation n'a pas été versée à temps" },
   { key: "pot_upcoming", icon: PartyPopper, label: "Réception de pot", desc: "7 jours avant la réception de votre pot tontine" },
@@ -17,7 +21,16 @@ const NotificationSettings = () => {
   const { data: prefs, isLoading } = useNotificationPreferences();
   const { mutate: update } = useUpdateNotificationPreference();
 
-  const toggle = (key: keyof NotificationPreferences) => {
+  const { data: phone } = useProfilePhone();
+  const phoneOk = isValidE164(phone);
+
+  const setOptIn = (checked: boolean) => {
+    update(checked
+      ? { whatsapp_opt_in: true, whatsapp_opt_in_at: new Date().toISOString() }
+      : { whatsapp_opt_in: false, whatsapp_opt_in_at: null, whatsapp_enabled: false });
+  };
+
+  const toggle = (key: ToggleKey) => {
     if (!prefs) return;
     update({ [key]: !prefs[key] });
   };
@@ -57,6 +70,38 @@ const NotificationSettings = () => {
               )}
             </div>
           ))}
+        </div>
+      </div>
+      <div className="rounded-2xl bg-card border border-border overflow-hidden">
+        <div className="px-5 py-3 border-b border-border flex items-center gap-2">
+          <MessageCircle className="h-4 w-4 text-primary" />
+          <h2 className="text-sm font-bold font-display">WhatsApp</h2>
+        </div>
+        <div className="px-5 py-4 space-y-4">
+          <label className="flex items-start gap-3">
+            <Checkbox
+              checked={!!prefs?.whatsapp_opt_in}
+              disabled={!phoneOk || isLoading}
+              onCheckedChange={(v) => setOptIn(v === true)}
+              className="mt-0.5"
+            />
+            <span className="text-sm">J'accepte de recevoir mes rappels Kuna sur WhatsApp</span>
+          </label>
+          {!phoneOk && (
+            <p className="text-[11px] text-muted-foreground">
+              <Link to="/settings" className="text-primary underline">Ajoutez un numéro WhatsApp valide dans votre Profil</Link>
+            </p>
+          )}
+          {prefs?.whatsapp_opt_in && (
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-sm">Envoyer aussi sur WhatsApp les types activés ci-dessus</p>
+              <Switch
+                checked={prefs.whatsapp_enabled}
+                onCheckedChange={(v) => update({ whatsapp_enabled: v })}
+                className="shrink-0"
+              />
+            </div>
+          )}
         </div>
       </div>
     </div>

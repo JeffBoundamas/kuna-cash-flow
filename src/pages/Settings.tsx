@@ -14,6 +14,7 @@ import ExportPDFSheet from "@/components/data/ExportPDFSheet";
 import ImportCSVSheet from "@/components/data/ImportCSVSheet";
 import ResetDataSheet from "@/components/data/ResetDataSheet";
 import SmsSettingsSection from "@/components/sms/SmsSettingsSection";
+import { normalize, isValidE164 } from "@/lib/phone";
 
 const Settings = () => {
   const { user, signOut } = useAuth();
@@ -41,16 +42,22 @@ const Settings = () => {
       .eq("user_id", user.id)
       .maybeSingle()
       .then(({ data }) => {
-        if (data?.phone) setPhone(data.phone);
+        setPhone(data?.phone ? data.phone : "+241");
       });
   }, [user]);
 
   const savePhone = async () => {
     if (!user) return;
+    const normalized = normalize(phone);
+    const value = normalized === "" || normalized === "+241" ? null : normalized;
+    if (value !== null && !isValidE164(value)) {
+      toast({ title: "Numéro invalide. Saisissez-le au format international, ex. +241 77 12 34 56.", variant: "destructive" });
+      return;
+    }
     setSavingPhone(true);
     const { error } = await supabase
       .from("profiles")
-      .update({ phone })
+      .update({ phone: value })
       .eq("user_id", user.id);
     setSavingPhone(false);
     if (error) {
@@ -103,12 +110,12 @@ const Settings = () => {
         <div className="space-y-1.5">
           <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
             <Phone className="h-3 w-3" />
-            Numéro WhatsApp (pour rappels futurs)
+            Numéro WhatsApp (format international)
           </label>
           <div className="flex gap-2">
             <input
               type="tel"
-              placeholder="+237 6XX XXX XXX"
+              placeholder="+241 77 12 34 56"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
