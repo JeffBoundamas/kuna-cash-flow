@@ -1,281 +1,174 @@
-# Kuna — Pages publiques, super-admin WhatsApp, saisie vocale
+# WhatsApp via le connecteur Lovable : envoi et réception
 
-## Incohérences relevées dans le code actuel
-1. **Marque** : on trouve « Kuna » dans `index.html` (title, meta, og, twitter), `DesktopSidebar.tsx:23`, `InstallPrompt.tsx:58`, `NotificationSettings.tsx:88` et les `alt` des logos, mais « Kuna Finance » dans `Auth.tsx:75`, `Dashboard.tsx:121`, `SplashScreen.tsx:25`, `OnboardingFlow.tsx:86`, `vite.config.ts:24-25`, `Report.tsx:335`, `ExportPDFSheet.tsx:91` et `DesktopSidebar.tsx:52`. Meta compare le nom d'affichage à la marque visible : il faut choisir un seul nom avant de soumettre (lot 1B).
-2. **STOP** : l'app envoie seulement, elle ne reçoit aucun message entrant (projet sur l'ancienne pile, sans webhook). La réponse « STOP » ne peut donc pas être traitée automatiquement par Kuna. Deux options : (a) dans le gestionnaire WhatsApp de Meta, l'utilisateur peut bloquer l'expéditeur, ce qui coupe les messages ; (b) écrire « Pour arrêter, désactivez WhatsApp dans Paramètres de notification ou bloquez le numéro ». Recommandé : ne pas promettre STOP et choisir la formulation (b).
-3. **Lecture admin de whatsapp_log** : la seule policy actuelle est la lecture propre. Je recommande une 2ᵉ policy SELECT `has_role(auth.uid(),'admin')` plutôt que de passer par la fonction edge : c'est plus simple, filtrable et paginable côté client, et l'écriture reste réservée au service role.
-4. **Mentions vocales dans les pages légales** : si le lot 1A part avant le lot 3, la section « Enregistrement vocal » décrira une fonction qui n'existe pas encore. Il faut l'indiquer « (à venir) » ou attendre le lot 3.
-5. **Cas « 1 seule catégorie Income »** : pour un revenu, l'extraction choisira parmi les catégories Income, qui sont peu nombreuses (Salaire, Freelance). Sans correspondance claire, la catégorie reste vide et une question est posée.
+Ce plan remplace la partie WhatsApp du plan précédent (anciens lots 2A à 2D). Les lots 1A, 1B et 3 restent en attente, sans changement.
+
+## Constats dans le code (à prendre en compte)
+- 183 fichiers dans `src` ; 5 fonctions edge (`generate-obligations`, `seed-demo-data`, `send-whatsapp`, `sms-import`, `tontine-notifications`) ; une PWA vite-plugin-pwa (signal « a », sans source de service worker personnalisée).
+- Accès à `window`/`localStorage`/`navigator` trouvés dans : InstallPrompt, PushNotificationBanner, QuickAddModal, use-app-bootstrap, use-offline-queue, use-transactions, use-mobile, ScrollToTop, Auth, ResetPassword, Settings, Report, ExportPDFSheet, SmsSettingsSection, `ui/sidebar`. `previewAuthStorage.ts` est généré par la plateforme.
+- **Incohérence avec votre critère « aucune fonction edge modifiée »** : par défaut, l'outil de mise à niveau convertit en fonctions serveur les fonctions edge appelées seulement par l'app (probablement `seed-demo-data`), et garde sur Lovable Cloud celles qui ont une URL externe ou un cron. Au lot A, il faudra imposer « toutes les fonctions edge restent sur Lovable Cloud ». C'est un choix que l'outil permet.
+- **Cron** : aucune trace de `cron.schedule` dans les migrations du dépôt. Le planning qui appelle `tontine-notifications` existe peut-être seulement en base ; à vérifier par une lecture au début du lot A. Si la fonction reste sur Lovable Cloud, son URL et ses appels ne changent pas.
+- **sms-import** est appelé de l'extérieur (votre téléphone, avec une clé API). Il doit rester sur Lovable Cloud, URL inchangée.
 
 ---
 
-## Lot 1A — Pages publiques (S, ~3-5 crédits)
-**Dépendances** : aucune.
-**Fichiers**
-- `src/lib/brand.ts` (nouveau) : `BRAND_NAME`, `PUBLISHER` (raison sociale, adresse, téléphone, email, site, capital, RCCM, NIF).
-- `src/components/public/PublicLayout.tsx` (nouveau) : en-tête (logo, nom, bouton « Se connecter » → `/auth`), pied de page (liens vers les 3 pages + mentions de l'éditeur).
-- `src/pages/public/About.tsx`, `Privacy.tsx`, `Terms.tsx` (nouveaux).
-- `src/App.tsx` : routes `/a-propos`, `/confidentialite`, `/conditions` déclarées à côté de `/auth`, avant `ProtectedRoute`, hors `AppLayout`.
-- `src/pages/Auth.tsx` : liens discrets vers les 3 pages sous le formulaire.
-**Contenu**
-- Présentation : la marque, ses fonctions (entrées/sorties, catégories, budgets, objectifs, tontines, obligations/créances, rappels WhatsApp) et l'éditeur.
-- Confidentialité : données collectées, finalités, hébergement, durée, droits, contact (jeff@jobs-conseil.com). Section WhatsApp : rappels au seul titulaire, jamais aux membres de tontine ; consentement explicite horodaté ; désinscription (incohérence 2). Section Enregistrement vocal : audio traité en mémoire et jamais conservé ; conservation du texte transcrit et des transactions validées ; journal de dictée supprimé après 90 jours (lot 3).
-- Conditions : objet, compte, responsabilités (outil d'aide, pas de conseil financier), WhatsApp, vocal, droit gabonais, contact.
+## LOT A — Mise à niveau vers TanStack Start
+**Estimation** : L, environ 15 à 30 crédits (183 fichiers, 20 routes, PWA, garde d'auth), plus 3 à 8 crédits de corrections après les tests.
+**Dépendances** : aucune. Prérequis : la compilation actuelle doit être propre, sinon l'outil refuse de démarrer.
+
+**Ce que fait l'outil automatiquement**
+1. Vérifie que le projet est éligible et que la compilation passe.
+2. Analyse le projet et vous en montre un résumé.
+3. Remplace la configuration Vite, `main.tsx` et `App.tsx` par la structure TanStack.
+4. Convertit les 20 routes en fichiers de routes et garde `useSearchParams` via une couche de compatibilité.
+5. Conserve la garde d'auth (ProtectedRoute + AuthContext) et la vérifie.
+6. Pour la PWA : retire vite-plugin-pwa, réémet le manifeste et les balises d'installation, et installe un service worker « coupe-circuit » qui désinscrit l'ancien et purge les caches Workbox des PWA déjà installées.
+7. Classe les fonctions edge et produit un plan de bascule.
+8. Bascule le mode de publication.
+
+**Ce qui est manuel ou à décider**
+- Imposer de garder les 5 fonctions edge intactes.
+- Le **hors ligne** : le coupe-circuit retire le cache de l'app. Rendre l'ouverture en mode avion possible demande de réinstaller un service worker compatible TanStack, en suivant le chemin hors ligne du guide PWA. C'est un travail en plus, inclus dans l'estimation.
+- Vérifier l'existence du cron (lecture seule).
+
+**Risques, un par un**
+| Risque | Présent ? | Traitement |
+|---|---|---|
+| window/localStorage/navigator lu pendant le rendu serveur | Oui (InstallPrompt, PushNotificationBanner, QuickAddModal, use-app-bootstrap, use-offline-queue, use-mobile, sidebar) | Déplacer ces accès dans `useEffect` ou derrière `typeof window` ; rendre côté client seulement les composants PWA |
+| previewAuthStorage / session sous rendu serveur | Oui (stockage navigateur) | La session est lue côté client uniquement ; la garde affiche un écran de chargement tant que la session n'est pas lue, donc ni redirection parasite ni flash de `/auth` |
+| Lien de réinitialisation du mot de passe | Oui (`/reset-password` lit le jeton dans l'URL côté client) | Garder la lecture côté client et vérifier l'URL de redirection des emails |
+| vite-plugin-pwa / service worker | Oui | Coupe-circuit automatique, puis nouveau service worker pour le hors ligne et l'installabilité |
+| Variables VITE_* | Oui (configuration Cloud) | Conservées ; à vérifier dans le code client seulement |
+| Fonctions edge | 5 | Toutes laissées sur Lovable Cloud, URL inchangées |
+| Cron → tontine-notifications | À confirmer | Rien ne change si la fonction reste sur Lovable Cloud |
+| Graphiques recharts, export PDF (window.print / html) | Oui | Rendu côté client seulement |
+
+**Écrans à vérifier un par un**
+- Routes : `/auth`, `/reset-password`, `/`, `/transactions`, `/accounts`, `/budget`, `/report`, `/goals`, `/tontines`, `/tontines/:id`, `/portfolio`, `/more`, `/payment-methods`, `/settings`, `/categories`, `/notifications`, `/notification-settings`, `/sms-import`, `/fixed-charges`, page 404.
+- Composants : SplashScreen, OnboardingFlow, QuickAddModal, InstallPrompt, PushNotificationBanner, export PDF, graphiques recharts.
+
 **Critères d'acceptation**
-1. Les 3 URL s'ouvrent sans connexion, y compris dans une fenêtre privée, sans redirection vers `/auth`.
-2. Aucune barre ou navigation de l'app n'apparaît sur ces pages.
-3. Le bouton « Se connecter » mène à `/auth`, et `/auth` affiche les liens vers les 3 pages.
-4. Toutes les mentions de JOBS Conseil SARL sont présentes et exactes (adresse, BP, téléphone, email, site, capital, RCCM, NIF).
-5. Confidentialité et Conditions contiennent les sections WhatsApp et Enregistrement vocal, sans promesse de « STOP » automatique.
-6. Un utilisateur connecté peut aussi ouvrir ces pages.
+1. Chacune des 20 routes s'ouvre, connecté ou non selon le cas, sans erreur dans la console. La page 404 s'affiche pour une URL inconnue.
+2. Ouvrir une page protégée sans être connecté redirige vers `/auth`, sans afficher la page protégée même brièvement. Connecté, aucun passage par `/auth`.
+3. Connexion, déconnexion, connexion Google et réinitialisation du mot de passe (email puis nouveau mot de passe) fonctionnent.
+4. SplashScreen, OnboardingFlow, QuickAddModal, InstallPrompt, PushNotificationBanner, l'export PDF et les graphiques se comportent comme avant.
+5. La PWA reste installable : manifeste servi, icônes, invite d'installation.
+6. Dans la PWA installée en mode avion, l'app s'ouvre ; une transaction ajoutée hors ligne est synchronisée au retour du réseau.
+7. Une PWA déjà installée avant la mise à niveau récupère la nouvelle version et ne reste pas bloquée sur l'ancienne.
+8. `git diff` ne montre aucun changement dans `supabase/functions/` ; aucune migration SQL n'est ajoutée.
+9. L'import SMS par la clé API et `tontine-notifications` répondent toujours à leur URL actuelle.
 
-## Lot 1B (optionnel, à ne lancer qu'après le choix du nom) — Harmonisation de marque (S, ~2-3 crédits)
-**Dépendances** : lot 1A (`src/lib/brand.ts`).
-Remplacer toutes les occurrences par `BRAND_NAME` :
-- `index.html` : lignes 6, 7, 8, 19, 21-24 (en dur, `index.html` ne lit pas le TS) ;
-- `vite.config.ts:24-26` : importer `brand.ts` ;
-- `Auth.tsx:73,75`, `ResetPassword.tsx:60,72`, `Dashboard.tsx:121`, `Report.tsx:335`, `ExportPDFSheet.tsx:65,91`, `SplashScreen.tsx:14,25`, `DesktopSidebar.tsx:21,23,52` (passer à `© {année} {BRAND_NAME}`), `BottomNav.tsx:19`, `OnboardingFlow.tsx:84,86`, `InstallPrompt.tsx:58`, `NotificationSettings.tsx:88`.
-**Critères** : (1) `rg "Kuna"` dans `src` ne trouve plus que `brand.ts` et les noms de modèles `kuna_*` ; (2) `index.html` et le manifeste affichent le même nom ; (3) l'app compile.
+**Retour arrière** : annuler le message de mise à niveau dans l'historique du chat, ce qui restaure le code et le mode de publication. **Ce qui n'est pas annulé** :
+- les navigateurs qui ont déjà reçu le coupe-circuit ou le nouveau service worker (leurs caches ont été purgés ; ils retéléchargeront l'app) ;
+- une version publiée entre-temps, tant que vous ne republiez pas ;
+- les données saisies entre-temps (la base est commune, ce qui est voulu) ;
+- les liens WhatsApp ou réglages du connecteur faits ensuite.
 
 ---
 
-## Lot 2A — Rôles et réglages plateforme (S, ~3 crédits)
-**Dépendances** : aucune.
-```sql
-CREATE TYPE public.app_role AS ENUM ('admin');
+## LOT B — send-whatsapp via le connecteur Lovable
+**Estimation** : S, environ 3 à 5 crédits.
+**Dépendances** : aucune. **Faisable avant le lot A**, sur la pile actuelle.
 
-CREATE TABLE public.user_roles (
+**Mécanisme** : une fois le connecteur WhatsApp Business lié au projet, la plateforme injecte le secret `WHATSAPP_API_KEY` dans les fonctions edge (`LOVABLE_API_KEY` existe déjà). L'envoi est un `POST https://connector-gateway.lovable.dev/whatsapp/messages` avec deux en-têtes : `Authorization: Bearer LOVABLE_API_KEY` et `X-Connection-Api-Key: WHATSAPP_API_KEY`. La passerelle ajoute elle-même l'identifiant du numéro : aucun identifiant de numéro dans le code. Le code tourne dans la fonction edge `send-whatsapp`, qui reste une fonction edge même après le lot A. La gestion des modèles passe aussi par la passerelle (`GET`/`POST /message_templates`) : l'ancien secret `WHATSAPP_WABA_ID` devient inutile.
+
+**Fichiers** : seulement `supabase/functions/send-whatsapp/index.ts`.
+- Ajouter le fournisseur `lovable-connector`, utilisé par défaut si `LOVABLE_API_KEY` et `WHATSAPP_API_KEY` sont présents. Le corps du modèle reste le même et `to` est sans `+`.
+- Garder `meta-cloud` en secours quand ses 2 secrets existent et que le connecteur n'est pas lié.
+- L'id du message est lu dans `messages[0].id`.
+- Inchangés : le contrat d'appel, le bearer service role, tous les contrôles et `whatsapp_log`.
+
+**Manuel** : vous connectez le compte WhatsApp Business. J'associe ensuite la connexion au projet au moment du lot.
+
+**Critères d'acceptation**
+1. Un appel sans bearer service role renvoie 401.
+2. Sans accord WhatsApp : log `skipped`, aucun appel à la passerelle.
+3. Envoi réussi d'un modèle approuvé : log `sent`, `provider = lovable-connector`, `provider_message_id` renseigné.
+4. Erreur de la passerelle ou de Meta : log `failed` avec le statut et le message.
+5. Sans connecteur ni secrets Meta : log `skipped` « secrets manquants ».
+6. La réponse de `tontine-notifications` compte toujours `whatsapp_called`, sans autre changement.
+
+---
+
+## LOT C — Réception des messages entrants
+**Estimation** : M, environ 6 à 9 crédits.
+**Dépendances** : lot A, ou la voie relais (voir la comparaison) ; lot B pour la connexion liée.
+
+**Mécanisme** : la connexion transmet les événements de Meta à un seul projet. Le récepteur est une route serveur TanStack `POST /api/public/whatsapp/webhook`. La passerelle ajoute un identifiant de livraison (`X-Lovable-Delivery`) et réessaie si le récepteur ne répond pas en 5 s (3 tentatives au plus). L'authenticité se vérifie par la signature de livraison fournie par Lovable ; la méthode exacte (en-têtes et secret) sera lue dans le guide du connecteur au début du lot. Tout événement non signé est refusé (401). Le récepteur répond vite (200) et traite ensuite.
+
+**Traitement**
+- Statuts de livraison : mise à jour de `whatsapp_log` (colonnes ajoutées `delivery_status` et `delivery_updated_at`) par `provider_message_id`.
+- Message entrant : normaliser l'expéditeur avec `src/lib/phone.ts` (ajouter `+`), puis chercher dans `profiles.phone`. Si l'expéditeur est inconnu ou sans `whatsapp_opt_in` : ignoré, seulement un compteur technique sans contenu. Aucune réponse automatique.
+- Notes vocales : enregistrer le type `audio`, l'id du média, et `processing_status = 'a_traiter'`. Le téléchargement passe en principe par la passerelle, qui transmet l'API Graph (`GET /{media_id}` donne une URL temporaire, puis téléchargement avec les mêmes en-têtes) ; à confirmer par un essai au lot C. **Point d'accroche** : la future tâche de transcription lira les lignes `a_traiter`. Ni transcription ni extraction ne sont construites ici.
+
+**SQL proposé**
+```sql
+CREATE TABLE public.whatsapp_inbound (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  role public.app_role NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (user_id, role)
+  user_id uuid NOT NULL,
+  meta_message_id text NOT NULL UNIQUE,
+  message_type text NOT NULL,          -- text, audio, image, …
+  body_text text,
+  media_id text,
+  media_mime text,
+  processing_status text NOT NULL DEFAULT 'recu'
+    CHECK (processing_status IN ('recu','a_traiter','traite','erreur')),
+  received_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
 );
-GRANT SELECT ON public.user_roles TO authenticated;
-GRANT ALL ON public.user_roles TO service_role;
-ALTER TABLE public.user_roles ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Read own roles" ON public.user_roles
+CREATE INDEX whatsapp_inbound_user_idx ON public.whatsapp_inbound(user_id);
+GRANT SELECT ON public.whatsapp_inbound TO authenticated;
+GRANT ALL ON public.whatsapp_inbound TO service_role;
+ALTER TABLE public.whatsapp_inbound ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Read own inbound" ON public.whatsapp_inbound
   FOR SELECT TO authenticated USING (auth.uid() = user_id);
 
-CREATE OR REPLACE FUNCTION public.has_role(_user_id uuid, _role public.app_role)
-RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = _user_id AND role = _role)
-$$;
-REVOKE EXECUTE ON FUNCTION public.has_role(uuid, public.app_role) FROM public, anon;
-GRANT EXECUTE ON FUNCTION public.has_role(uuid, public.app_role) TO authenticated, service_role;
-
-CREATE TABLE public.platform_settings (
-  id boolean PRIMARY KEY DEFAULT true CHECK (id),
-  whatsapp_global_enabled boolean NOT NULL DEFAULT false,
-  updated_at timestamptz NOT NULL DEFAULT now(),
-  updated_by uuid
+CREATE TABLE public.whatsapp_inbound_stats (
+  day date PRIMARY KEY,
+  ignored_count integer NOT NULL DEFAULT 0
 );
-INSERT INTO public.platform_settings (id) VALUES (true);
-GRANT SELECT, UPDATE ON public.platform_settings TO authenticated;
-GRANT ALL ON public.platform_settings TO service_role;
-ALTER TABLE public.platform_settings ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Admin read settings" ON public.platform_settings
-  FOR SELECT TO authenticated USING (public.has_role(auth.uid(),'admin'));
-CREATE POLICY "Admin update settings" ON public.platform_settings
-  FOR UPDATE TO authenticated USING (public.has_role(auth.uid(),'admin'))
-  WITH CHECK (public.has_role(auth.uid(),'admin'));
+GRANT ALL ON public.whatsapp_inbound_stats TO service_role;
+ALTER TABLE public.whatsapp_inbound_stats ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Admin read all whatsapp log" ON public.whatsapp_log
-  FOR SELECT TO authenticated USING (public.has_role(auth.uid(),'admin'));
+ALTER TABLE public.whatsapp_log
+  ADD COLUMN delivery_status text,
+  ADD COLUMN delivery_updated_at timestamptz;
 ```
-**Premier admin**, en SQL manuel documenté dans `AGENTS.md`, exécuté par moi à votre demande :
-`INSERT INTO public.user_roles (user_id, role) SELECT id, 'admin' FROM auth.users WHERE email = '<votre email>';`
-**Fichiers** : `src/hooks/use-is-admin.ts` (nouveau, appelle la RPC `has_role`), types régénérés.
-**Critères**
-1. Un utilisateur ne peut ni insérer, ni modifier, ni supprimer de ligne dans `user_roles` depuis le client : l'opération est refusée.
-2. Un non-admin obtient 0 ligne en lisant `platform_settings`.
-3. L'admin lit tout `whatsapp_log` ; un non-admin ne lit que ses propres lignes.
-4. `whatsapp_global_enabled` vaut `false` par défaut.
+L'idempotence repose sur `meta_message_id UNIQUE` (insertion qui ignore les doublons).
 
-## Lot 2B — Modèles en base et send-whatsapp branché dessus (M, ~5-7 crédits)
-**Dépendances** : lot 2A.
-```sql
-CREATE TABLE public.whatsapp_templates (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  base_name text NOT NULL,                 -- ex. kuna_cotisation_rappel
-  version integer NOT NULL DEFAULT 1,
-  meta_name text NOT NULL UNIQUE,          -- base_name ou base_name_v2…
-  language text NOT NULL DEFAULT 'fr',
-  category text NOT NULL CHECK (category IN ('UTILITY','MARKETING')),
-  body_text text NOT NULL,
-  variables jsonb NOT NULL DEFAULT '[]',   -- [{"position":1,"source":"montant","example":"15 000 FCFA"}]
-  status text NOT NULL DEFAULT 'DRAFT'
-    CHECK (status IN ('DRAFT','PENDING','APPROVED','REJECTED','PAUSED','DISABLED')),
-  meta_template_id text,
-  rejection_reason text,
-  submitted_at timestamptz,
-  status_checked_at timestamptz,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (base_name, version)
-);
-CREATE TABLE public.whatsapp_type_mapping (
-  notification_type text PRIMARY KEY CHECK (notification_type IN
-    ('cotisation_reminder','cotisation_late','pot_upcoming','obligation_reminder','obligation_late')),
-  template_id uuid NOT NULL REFERENCES public.whatsapp_templates(id),
-  updated_at timestamptz NOT NULL DEFAULT now()
-);
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.whatsapp_templates, public.whatsapp_type_mapping TO authenticated;
-GRANT ALL ON public.whatsapp_templates, public.whatsapp_type_mapping TO service_role;
-ALTER TABLE public.whatsapp_templates ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.whatsapp_type_mapping ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Admin all templates" ON public.whatsapp_templates FOR ALL TO authenticated
-  USING (public.has_role(auth.uid(),'admin')) WITH CHECK (public.has_role(auth.uid(),'admin'));
-CREATE POLICY "Admin all mapping" ON public.whatsapp_type_mapping FOR ALL TO authenticated
-  USING (public.has_role(auth.uid(),'admin')) WITH CHECK (public.has_role(auth.uid(),'admin'));
-CREATE TRIGGER update_whatsapp_templates_updated_at BEFORE UPDATE ON public.whatsapp_templates
-  FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+**Fichiers** : la route serveur du récepteur (lot A) ou la fonction edge `whatsapp-inbound` (voie relais), plus `src/lib/phone.ts` réutilisé tel quel.
 
--- Règle « un modèle APPROVED n'est jamais modifié » (trigger, pas CHECK)
-CREATE OR REPLACE FUNCTION public.protect_approved_template() RETURNS trigger
-LANGUAGE plpgsql SET search_path = public AS $$
-BEGIN
-  IF OLD.status = 'APPROVED' AND (NEW.body_text, NEW.variables, NEW.meta_name, NEW.language, NEW.category)
-     IS DISTINCT FROM (OLD.body_text, OLD.variables, OLD.meta_name, OLD.language, OLD.category) THEN
-    RAISE EXCEPTION 'Modèle approuvé non modifiable : créez une nouvelle version';
-  END IF;
-  RETURN NEW;
-END $$;
-CREATE TRIGGER protect_approved_template BEFORE UPDATE ON public.whatsapp_templates
-  FOR EACH ROW EXECUTE FUNCTION public.protect_approved_template();
-```
-**Initialisation des 5 modèles** : dans la même migration, insérer 5 lignes avec `status = 'PENDING'` (à resynchroniser depuis Meta au lot 2C) avec ces variables :
-- `kuna_cotisation_rappel` : montant, tontine, date ;
-- `kuna_cotisation_retard` : tontine ;
-- `kuna_pot_a_venir` : montant, tontine ;
-- `kuna_obligation_rappel` : montant, personne, date ;
-- `kuna_obligation_retard` : montant, personne.
-
-Ajouter aussi les 5 lignes de `whatsapp_type_mapping`. Les corps de texte seront proposés dans le lot ; s'ils existent déjà chez Meta, la synchronisation du lot 2C écrasera le texte local avec celui de Meta.
-**send-whatsapp** (le contrat d'appel ne change pas) : supprimer `TEMPLATES` ; garder la validation Zod du type ; lire `platform_settings.whatsapp_global_enabled` (sinon skipped « WhatsApp désactivé globalement »), puis la correspondance et le modèle (sinon skipped « aucun modèle associé »). Un modèle non APPROVED donne skipped « modèle <nom> non approuvé (<statut>) ». Si le nombre de variables ne correspond pas : skipped « variables incohérentes ». Envoyer `meta_name` et `language`.
-**Critères**
-1. `rg TEMPLATES supabase/functions/send-whatsapp` ne trouve rien.
-2. Interrupteur global à `false` : log skipped avec la raison globale, aucun appel à Meta.
-3. Modèle PENDING : log skipped avec le nom et le statut.
-4. Modifier le texte d'un modèle APPROVED est refusé par la base.
-5. Un appel sans bearer service role renvoie toujours 401.
-6. Les 5 types ont une correspondance après la migration.
-
-## Lot 2C — Fonction whatsapp-templates-admin (M, ~4-6 crédits)
-**Dépendances** : lot 2B, et le secret `WHATSAPP_WABA_ID` (ajouté par vous).
-**Fichier** : `supabase/functions/whatsapp-templates-admin/index.ts`.
-- Vérifie le JWT avec `getClaims`, puis `has_role(sub,'admin')` via le client service role ; sinon 403.
-- Actions validées par Zod :
-  - `sync` : `GET graph.facebook.com/v21.0/{WABA_ID}/message_templates?fields=id,name,language,status,category,components,rejected_reason&limit=100`, avec pagination ; met à jour statut, `meta_template_id`, raison et `status_checked_at`.
-  - `submit {template_id}` : DRAFT uniquement ; `POST /{WABA_ID}/message_templates` avec `name`, `language`, `category` et le BODY accompagné de `example.body_text` tiré des exemples des variables ; passe à PENDING.
-  - `new_version {template_id}` : copie en DRAFT avec `version + 1` et `meta_name = base_name_v{n}`.
-  - `set_mapping {notification_type, template_id}` : refusé si le modèle n'est pas APPROVED.
-- Secrets absents : réponse 400 claire, aucun appel. Les erreurs Meta sont relayées (statut + corps).
-- `config.toml` : `[functions.whatsapp-templates-admin] verify_jwt = false`.
-**Critères**
-1. Un JWT non admin reçoit 403 ; un appel sans JWT reçoit 401.
-2. `sync` met à jour les statuts des 5 modèles depuis Meta.
-3. `submit` sur un modèle APPROVED est refusé.
-4. `set_mapping` vers un modèle non APPROVED est refusé.
-5. Sans `WHATSAPP_WABA_ID`, la fonction renvoie une erreur claire et n'appelle pas Meta.
-
-## Lot 2D — Écran /admin (M, ~5-7 crédits)
-**Dépendances** : lots 2A, 2B et 2C.
-**Fichiers**
-- `src/components/auth/AdminRoute.tsx` (garde : non-admin → page 404).
-- `src/pages/admin/Admin.tsx` avec 4 onglets dans l'URL (`?tab=`) : Modèles (liste, statut, raison de rejet, « Synchroniser », « Nouvelle version ») ; Créer (formulaire nom/catégorie/corps/variables avec source et exemple, aperçu rempli avec les exemples, « Soumettre à Meta ») ; Correspondance (5 types → modèle APPROVED) ; Journal (`whatsapp_log` de tous les utilisateurs, filtres statut/type/date, pagination, sans numéro de téléphone).
-- Interrupteur global dans l'en-tête.
-- `src/App.tsx` : route `/admin` sous `ProtectedRoute` + `AdminRoute`.
-- `More.tsx` : entrée « Administration » visible seulement si `useIsAdmin`.
-**Critères**
-1. Un non-admin qui ouvre `/admin` voit la page 404, et aucune entrée « Administration » n'apparaît.
-2. L'admin voit les 5 modèles et leurs statuts.
-3. L'aperçu remplace `{{n}}` par les exemples.
-4. Le menu de correspondance ne propose que des modèles APPROVED.
-5. Le journal liste les envois de plusieurs utilisateurs.
-6. L'interrupteur global change `platform_settings`, et l'effet se vérifie dans le lot 2B.
+**Critères d'acceptation**
+1. Un message d'un numéro avec accord WhatsApp crée une seule ligne.
+2. Le même message livré deux fois crée une seule ligne.
+3. Un numéro inconnu, ou sans accord, ne crée aucune ligne ; seul le compteur augmente.
+4. Une note vocale crée une ligne `audio` avec `media_id` et le statut `a_traiter`.
+5. Un statut « delivered » ou « read » met à jour la ligne `whatsapp_log` correspondante.
+6. Un événement sans signature valide est refusé (401).
+7. Aucun message n'est envoyé en réponse.
 
 ---
 
-## Lot 3 — Saisie vocale
+## Comparaison : mise à niveau de Kuna ou projet relais
+| | Lot A puis C dans Kuna | Relais TanStack séparé |
+|---|---|---|
+| Crédits | ~25-45 (A) + 6-9 (C) | ~4-6 (relais) + 5-7 (fonction edge `whatsapp-inbound` dans Kuna) |
+| Risques | Mise à niveau lourde : PWA, hors ligne, rendu serveur, 20 écrans à vérifier | Un second projet à publier ; un saut réseau de plus (latence, 2 points de panne) ; secret partagé à garder synchronisé ; le relais doit répondre en moins de 5 s |
+| Maintenance | Un seul projet ; l'app moderne reçoit les futures évolutions | Deux projets ; le relais est minuscule et ne change presque jamais |
+| Réversibilité | Retour arrière possible, mais les PWA déjà mises à jour gardent l'effet | Désactivable à tout moment, Kuna est intact |
 
-### Comparatif de transcription (dictée de 15 s)
-| Option | Avantages | Inconvénients | Coût approx. / dictée |
-|---|---|---|---|
-| (a) Lovable AI Gateway, modèle Gemini à entrée audio (`google/gemini-2.5-flash`, entrée audio à confirmer au début du lot) | Un seul appel transcrit et extrait ; aucun connecteur ; bonne compréhension du contexte (« 150 mille », « hier ») | Transcription moins littérale qu'un vrai STT ; entrée audio à vérifier via le Gateway | ~0,001-0,003 $ |
-| (b) ElevenLabs Scribe (connecteur) + Gateway pour l'extraction | Meilleure transcription littérale en français ; texte brut fiable pour le journal | 2 appels (latence plus longue) ; compte et connecteur ElevenLabs ; coût STT en plus | ~0,002 $ (STT ≈ 0,4 $/h) + ~0,0005 $ |
-| (c) Web Speech API + Gateway pour l'extraction | STT gratuit ; résultat instantané ; pas d'audio envoyé au serveur | Mal pris en charge sur iOS/Firefox et dans les PWA installées ; qualité variable sur les accents locaux ; nécessite le réseau (Chrome envoie l'audio à Google) | ~0,0005 $ |
-
-**Recommandation** : (a) pour commencer, avec (c) en option si le navigateur la prend en charge. Pas d'ElevenLabs au départ. Si les tests d'extraction échouent sur la transcription, passer à (b) sans toucher à l'interface (seule la fonction change).
-
-### Confirmation systématique ou enregistrement direct
-- **Systématique** : pas d'erreur silencieuse sur un solde, ce qui compte pour la confiance, mais un tap de plus.
-- **Direct au-dessus d'un seuil** : plus rapide, mais une erreur de montant passe inaperçue et la confiance d'un LLM est peu fiable.
-- **Recommandé** : confirmation systématique ; envisager plus tard un enregistrement direct pour une seule transaction à confiance haute sur tous les champs.
-
-### Lot 3A — Fonction voice-transaction (M, ~5-7 crédits)
-**Dépendances** : aucune (lot 1A pour le texte légal seulement).
-- `supabase/functions/voice-transaction/index.ts` : vérifie le JWT et prend `user_id = claims.sub`.
-- Entrée JSON : `{ audio_base64?, mime, transcript?, context? }`. Audio : 1 Mo et 30 s au plus (refus 413). `transcript` est fourni pour l'option (c) ou une réponse au clavier. `context` = transcription précédente + brouillon + question posée.
-- Charge les catégories et les moyens de paiement actifs de l'utilisateur.
-- Un appel Gateway (`@lovable.dev/ai-gateway`) avec appel d'outil `record_transactions` dont le schéma est :
-  - `transcript` ;
-  - `transactions[]` avec `{direction:'in'|'out', amount:int, date:YYYY-MM-DD, category_id|null, payment_method_id|null, label, confidence:{amount,category,payment_method,date: 'high'|'medium'|'low'}}` ;
-  - `questions[]` avec `{transaction_index, field, question}`.
-- Les identifiants sont limités par une `enum` des catégories du bon type et des moyens de paiement de l'utilisateur. La date du jour (fuseau Africa/Libreville) est passée dans le prompt.
-- Validation serveur : un id hors liste devient `null` + question ; montant entier > 0.
-- L'audio n'est jamais écrit : il reste en mémoire seulement.
-- **Journal** : table `voice_logs` utile pour améliorer le prompt et suivre le coût (`user_id, transcript, tx_count, questions_count, model, latency_ms, created_at`), RLS lecture propre + service role, supprimée au bout de 90 jours. La purge passe par la fonction elle-même (suppression des lignes de plus de 90 jours de l'utilisateur à chaque appel), sans cron.
-- Gestion 402/429 du Gateway avec message clair.
-**Tests d'extraction (critères)** — date du jour supposée J :
-1. « j'ai payé 5000 de taxi » → out, 5 000, Transport, J
-2. « reçu 150 mille de salaire » → in, 150 000, Salaire
-3. « deux mille cinq cents de pain » → out, 2 500, Alimentation
-4. « 1,5 million de loyer » → out, 1 500 000, Logement
-5. « hier j'ai mis 3000 de crédit Airtel » → out, 3 000, Mobile Money, J-1
-6. « taxi 2000 et resto 7500 » → 2 transactions : Transport 2 000 et Restaurant 7 500
-7. « j'ai payé quinze cents ou mille cinq cents je sais plus » → une question sur le montant
-8. « payé 10 000 à la pharmacie avec ma carte » (pas de carte enregistrée) → Santé, `payment_method_id = null` + question sur le compte
-9. « cotisation tontine 25 000 en espèces » → out, Tontine, Espèces
-10. « reçu 40 000 de Paul pour le freelance sur Moov Money » → in, Freelance, moyen de paiement correspondant ou question
-11. Un appel sans JWT reçoit 401 ; un audio de 2 Mo reçoit 413.
-12. Aucun id renvoyé n'appartient à un autre utilisateur.
-
-### Lot 3B — Interface de dictée (M, ~5-7 crédits)
-**Dépendances** : lot 3A.
-- `src/components/voice/VoiceCaptureButton.tsx` : enregistrement via `MediaRecorder` (webm/opus, ou mp4 sur iOS), arrêt automatique à 30 s, désactivé hors ligne avec le message « La dictée nécessite une connexion ».
-- `src/components/voice/VoiceClarification.tsx` : question courte, réponse au clavier ou au micro, renvoyée avec `context`.
-- `src/components/voice/VoiceConfirmSheet.tsx` : une carte modifiable par transaction (sens, montant, date, catégorie, moyen de paiement, libellé, note), champs peu sûrs mis en évidence, « Tout enregistrer » qui appelle `useAddTransaction` pour chaque carte (la file hors ligne est conservée).
-- `src/hooks/use-voice-transaction.ts`.
-- Bouton micro dans `QuickAddModal.tsx` et `AddTransactionSheet.tsx`.
-**Critères**
-1. Le bouton micro est visible dans les deux écrans d'ajout.
-2. Hors ligne, le bouton est désactivé et le message s'affiche.
-3. Une question s'affiche avant la confirmation quand `questions[]` n'est pas vide.
-4. Après confirmation, chaque transaction apparaît dans les Mouvements avec les bonnes valeurs.
-5. Une coupure réseau pendant l'enregistrement final met les transactions dans la file hors ligne.
-6. Aucun enregistrement n'a lieu sans confirmation.
-
----
+**Avis** : à court terme, la voie **relais**. Elle coûte bien moins cher, ne met en jeu ni la PWA ni le hors ligne, et le lot C se fait dans une fonction edge de Kuna. Le relais vérifie la signature Lovable, puis transmet le corps brut à `whatsapp-inbound` avec l'en-tête `X-Relay-Secret` (comparaison en temps constant, 401 sinon). La mise à niveau (lot A) se fera plus tard pour d'autres raisons, et le récepteur passera alors dans Kuna.
 
 ## Ordre conseillé
-1. Lot 1A
-2. Lot 1B, après votre choix du nom
-3. Lot 2A
-4. Lot 2B
-5. Lot 2C
-6. Lot 2D
-7. Lot 3A
-8. Lot 3B
+1. Lot B, dès que la connexion WhatsApp existe.
+2. Relais + lot C.
+3. Lot A, plus tard et facultatif.
 
-Le lot 3 est indépendant du lot 2 et peut passer avant si le vocal est prioritaire.
+Si vous préférez la mise à niveau : B, puis A, puis C.
 
-**Total estimé** : ~37-52 crédits (1A 3-5, 1B 2-3, 2A 3, 2B 5-7, 2C 4-6, 2D 5-7, 3A 5-7, 3B 5-7, plus les corrections).
-
-## Actions à faire vous-même
-1. Choisir le nom de marque unique, identique au nom d'affichage WhatsApp (« Kuna » ou « Kuna Finance »).
-2. Ajouter les secrets `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN` et `WHATSAPP_WABA_ID` dans Paramètres du projet → Secrets.
-3. Me donner l'email du premier admin (j'exécuterai l'insertion SQL documentée).
-4. Publier, puis donner à Meta l'URL publique de `/a-propos` pour la vérification du nom d'affichage.
-5. Soumettre les 5 modèles depuis `/admin` (ou vérifier ceux déjà soumis via « Synchroniser ») et attendre l'approbation de Meta (jusqu'à 48 h).
-6. Activer l'interrupteur global une fois au moins un modèle approuvé.
+## À faire vous-même
+1. Connecter le compte WhatsApp Business dans Connecteurs → WhatsApp : vérification par Meta, email et téléphone, nom d'affichage identique à la marque visible.
+2. Choisir le projet qui reçoit les messages (Kuna après le lot A, ou le relais), dans le réglage « Incoming messages » de la connexion.
+3. Créer et faire approuver par Meta les 5 modèles (jusqu'à 48 h).
+4. Pour le relais : créer le projet relais, puis saisir le même secret partagé dans les deux projets.
+5. Publier Kuna, et le relais le cas échéant, avant d'envoyer des messages de test.
+6. Dire si les secrets Meta existants (`WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`) doivent rester en secours ou être supprimés.
