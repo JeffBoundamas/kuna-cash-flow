@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@/lib/brand";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Wallet, Target, Receipt, ArrowRight, Check, Sparkles } from "lucide-react";
@@ -81,9 +82,9 @@ const OnboardingFlow = ({ onComplete }: OnboardingFlowProps) => {
 
 const WelcomeStep = () => (
   <div className="text-center space-y-6">
-    <img src={kunaLogo} alt="Kuna" className="h-20 w-20 mx-auto drop-shadow-md" />
+    <img src={kunaLogo} alt={BRAND_NAME} className="h-20 w-20 mx-auto drop-shadow-md" />
     <div className="space-y-2">
-      <h1 className="text-2xl font-bold font-display">Bienvenue sur Kuna Finance</h1>
+      <h1 className="text-2xl font-bold font-display">Bienvenue sur {BRAND_NAME}</h1>
       <p className="text-muted-foreground leading-relaxed">
         Prenez le contrôle de vos finances personnelles. Suivez vos revenus, dépenses et objectifs d'épargne en quelques secondes.
       </p>

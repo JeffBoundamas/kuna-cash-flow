@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@/lib/brand";
 import { ArrowLeft, Bell, MessageCircle, Coins, AlertTriangle, PartyPopper, HandCoins } from "lucide-react";
 import { useNavigate, Link } from "react-router-dom";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -85,7 +86,7 @@ const NotificationSettings = () => {
               onCheckedChange={(v) => setOptIn(v === true)}
               className="mt-0.5"
             />
-            <span className="text-sm">J'accepte de recevoir mes rappels Kuna sur WhatsApp</span>
+            <span className="text-sm">J'accepte de recevoir mes rappels {BRAND_NAME} sur WhatsApp</span>
           </label>
           {!phoneOk && (
             <p className="text-[11px] text-muted-foreground">

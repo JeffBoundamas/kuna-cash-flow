@@ -23,7 +23,7 @@ export default defineConfig(({ mode }) => ({
       manifest: {
         name: "Kuna Finance — Gestion de finances personnelles",
         short_name: "Kuna Finance",
-        description: "Gérez vos finances personnelles simplement avec Kuna. Suivi des dépenses, budgets, objectifs d'épargne et tontines.",
+        description: "Gérez vos finances personnelles simplement avec Kuna Finance. Suivi des dépenses, budgets, objectifs d'épargne et tontines.",
         theme_color: "#0d9668",
         background_color: "#f7f5f0",
         display: "standalone",

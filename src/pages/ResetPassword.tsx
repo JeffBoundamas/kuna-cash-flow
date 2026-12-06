@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@/lib/brand";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -57,7 +58,7 @@ const ResetPassword = () => {
   if (!ready) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
-        <img src={kunaLogo} alt="Kuna" className="h-16 w-16 mb-4" />
+        <img src={kunaLogo} alt={BRAND_NAME} className="h-16 w-16 mb-4" />
         <p className="text-muted-foreground text-sm text-center">
           Vérification du lien de réinitialisation…
         </p>
@@ -69,7 +70,7 @@ const ResetPassword = () => {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
       <div className="mb-8 flex flex-col items-center gap-3">
-        <img src={kunaLogo} alt="Kuna" className="h-20 w-20 drop-shadow-md" />
+        <img src={kunaLogo} alt={BRAND_NAME} className="h-20 w-20 drop-shadow-md" />
         <h1 className="text-2xl font-bold font-display">Nouveau mot de passe</h1>
         <p className="text-sm text-muted-foreground">Choisissez un nouveau mot de passe sécurisé</p>
       </div>

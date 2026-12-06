@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@/lib/brand";
 import { useState, useEffect } from "react";
 import { X, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -55,7 +56,7 @@ const InstallPrompt = () => {
           <Download className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold font-display">Installer Kuna</p>
+          <p className="text-sm font-bold font-display">Installer {BRAND_NAME}</p>
           <p className="text-xs text-muted-foreground">
             Accédez à l'app depuis votre écran d'accueil
           </p>

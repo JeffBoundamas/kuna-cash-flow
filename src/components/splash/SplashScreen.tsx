@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@/lib/brand";
 import { motion } from "framer-motion";
 const kunaLogo = "/logo.png";
 
@@ -11,7 +12,7 @@ const SplashScreen = () => (
     >
       <motion.img
         src={kunaLogo}
-        alt="Kuna"
+        alt={BRAND_NAME}
         className="h-24 w-24 drop-shadow-lg"
         animate={{ y: [0, -8, 0] }}
         transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
@@ -22,7 +23,7 @@ const SplashScreen = () => (
         transition={{ delay: 0.3, duration: 0.5 }}
         className="text-center"
       >
-        <h1 className="text-2xl font-bold font-display text-primary">Kuna Finance</h1>
+        <h1 className="text-2xl font-bold font-display text-primary">{BRAND_NAME}</h1>
         <p className="text-xs text-muted-foreground mt-1">Vos finances, simplifiées</p>
       </motion.div>
       <motion.div

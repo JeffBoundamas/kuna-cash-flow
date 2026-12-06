@@ -1,5 +1,7 @@
+import { BRAND_NAME } from "@/lib/brand";
 import { useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, Link } from "react-router-dom";
+import { PUBLIC_LINKS } from "@/components/public/PublicLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -70,9 +72,9 @@ const Auth = () => {
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
       {/* Logo */}
       <div className="mb-8 flex flex-col items-center gap-3">
-        <img src={kunaLogo} alt="Kuna" className="h-20 w-20 drop-shadow-md" />
+        <img src={kunaLogo} alt={BRAND_NAME} className="h-20 w-20 drop-shadow-md" />
         <div className="text-center">
-          <h1 className="text-2xl font-bold font-display">Kuna Finance</h1>
+          <h1 className="text-2xl font-bold font-display">{BRAND_NAME}</h1>
           <p className="text-sm text-muted-foreground mt-1">
             Gérez vos finances avec confiance
           </p>
@@ -213,6 +215,14 @@ const Auth = () => {
           </button>
         </form>
       </div>
+      <nav className="mt-8 flex gap-2 text-[11px] text-muted-foreground">
+        {PUBLIC_LINKS.map((l, i) => (
+          <span key={l.to} className="flex gap-2">
+            {i > 0 && <span>·</span>}
+            <Link to={l.to} className="hover:text-foreground hover:underline">{l.label}</Link>
+          </span>
+        ))}
+      </nav>
     </div>
   );
 };

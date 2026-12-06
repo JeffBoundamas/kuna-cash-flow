@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@/lib/brand";
 import { NavLink as RouterNavLink } from "react-router-dom";
 import { LayoutDashboard, ArrowLeftRight, PieChart, Wallet, MoreHorizontal, Target, CreditCard } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -18,9 +19,9 @@ const DesktopSidebar = () => {
     <aside className="hidden lg:flex flex-col fixed left-0 top-0 bottom-0 w-60 border-r border-border bg-card z-40">
       {/* Logo */}
       <div className="px-5 py-5 border-b border-border flex items-center gap-3">
-        <img src={kunaLogo} alt="Kuna" className="h-10 w-10" />
+        <img src={kunaLogo} alt={BRAND_NAME} className="h-10 w-10" />
         <div>
-          <h1 className="text-lg font-bold font-display text-primary leading-tight">Kuna</h1>
+          <h1 className="text-lg font-bold font-display text-primary leading-tight">{BRAND_NAME}</h1>
           <p className="text-[10px] text-muted-foreground">Gestion de finances</p>
         </div>
       </div>
@@ -49,7 +50,7 @@ const DesktopSidebar = () => {
 
       {/* Footer */}
       <div className="px-5 py-4 border-t border-border">
-        <p className="text-[10px] text-muted-foreground">© 2025 Kuna Finance</p>
+        <p className="text-[10px] text-muted-foreground">© {new Date().getFullYear()} {BRAND_NAME}</p>
       </div>
     </aside>
   );

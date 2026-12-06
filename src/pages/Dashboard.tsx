@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@/lib/brand";
 import { useMemo, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Calendar, Settings } from "lucide-react";
@@ -118,7 +119,7 @@ const Dashboard = () => {
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm text-muted-foreground">Bonjour{firstName ? ` ${firstName}` : ""} 👋</p>
-          <h1 className="text-xl font-bold font-display">Kuna Finance</h1>
+          <h1 className="text-xl font-bold font-display">{BRAND_NAME}</h1>
         </div>
         <div className="flex items-center gap-2">
           <button

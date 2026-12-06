@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@/lib/brand";
 import { useMemo } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -62,7 +63,7 @@ const ExportPDFSheet = ({ open, onOpenChange }: Props) => {
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <title>Kuna - Résumé financier - ${monthName}</title>
+  <title>${BRAND_NAME} - Résumé financier - ${monthName}</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; max-width: 600px; margin: 40px auto; color: #1a1a1a; }
     h1 { font-size: 20px; margin-bottom: 4px; }
@@ -88,7 +89,7 @@ const ExportPDFSheet = ({ open, onOpenChange }: Props) => {
   </div>
   <h2 style="font-size:14px;margin-bottom:8px;">Dépenses par catégorie</h2>
   <table><thead><tr><th>Catégorie</th><th style="text-align:right">Montant</th></tr></thead><tbody>${catRows}</tbody></table>
-  <p style="margin-top:24px;font-size:11px;color:#999;text-align:center;">Généré par Kuna Finance · ${new Date().toLocaleDateString("fr-FR")}</p>
+  <p style="margin-top:24px;font-size:11px;color:#999;text-align:center;">Généré par ${BRAND_NAME} · ${new Date().toLocaleDateString("fr-FR")}</p>
   <script>window.print();</script>
 </body>
 </html>`;

@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@/lib/brand";
 import { useState, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -332,7 +333,7 @@ ${activeEngagements.length > 0 ? `<h2>Engagements en Cours (à payer)</h2>
 ${activeCreances.length > 0 ? `<h2>Créances en Cours (à recevoir)</h2>
 <table><thead><tr><th>Client</th><th>Facture</th><th class="r">Montant</th><th>Échéance</th><th>Statut</th></tr></thead><tbody>${creRows}</tbody></table>` : ""}
 
-<div class="footer">Généré par Kuna Finance · ${now.toLocaleDateString("fr-FR")}</div>
+<div class="footer">Généré par ${BRAND_NAME} · ${now.toLocaleDateString("fr-FR")}</div>
 <script>window.print();</script>
 </body></html>`;
 
