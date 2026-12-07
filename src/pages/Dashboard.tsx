@@ -78,7 +78,7 @@ const Dashboard = () => {
 
   // Alert when reste à vivre is negative
   useEffect(() => {
-    if (!isLoading && resteAVivre < 0) {
+    if (!isLoading && monthlyIncome > 0 && resteAVivre < 0) {
       const key = `kuna_rav_alert_${currentMonth}_${currentYear}`;
       if (!sessionStorage.getItem(key)) {
         sessionStorage.setItem(key, "1");
@@ -88,7 +88,7 @@ const Dashboard = () => {
         });
       }
     }
-  }, [isLoading, resteAVivre]);
+  }, [isLoading, resteAVivre, monthlyIncome]);
 
   if (showOnboarding === null || showOnboarding) {
     if (showOnboarding === null) {
@@ -135,6 +135,14 @@ const Dashboard = () => {
       <BalanceCard totalBalance={totalBalance} monthlyIncome={monthlyIncome} monthlyExpenses={monthlyExpenses} />
 
       {/* Reste à vivre */}
+      {monthlyIncome === 0 ? (
+        <div className="rounded-xl p-4 bg-muted animate-fade-in" style={{ animationDelay: "0.05s" }}>
+          <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <Calendar className="h-3.5 w-3.5 shrink-0" />
+            Ajoutez votre revenu du mois pour voir votre reste à vivre
+          </div>
+        </div>
+      ) : (
       <div className={cn("rounded-xl p-4 flex items-center justify-between animate-fade-in", resteAVivre >= 0 ? "bg-emerald-light" : "bg-destructive/10")} style={{ animationDelay: "0.05s" }}>
         <div>
           <div className={cn("flex items-center gap-1.5 text-xs font-medium mb-0.5", resteAVivre >= 0 ? "text-emerald-dark" : "text-destructive")}>
@@ -147,6 +155,7 @@ const Dashboard = () => {
           <p>{now.toLocaleDateString("fr-FR", { month: "short" })} {currentYear}</p>
         </div>
       </div>
+      )}
 
       {/* Grid for desktop */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">

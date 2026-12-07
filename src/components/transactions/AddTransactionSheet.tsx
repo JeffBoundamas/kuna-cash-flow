@@ -13,6 +13,8 @@ import CategoryListPicker from "@/components/transactions/CategoryListPicker";
 import RecurringToggle from "@/components/transactions/RecurringToggle";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
+import { ToastAction } from "@/components/ui/toast";
+import { useNavigate } from "react-router-dom";
 
 interface AddTransactionSheetProps {
   open: boolean;
@@ -21,6 +23,7 @@ interface AddTransactionSheetProps {
 
 const AddTransactionSheet = ({ open, onOpenChange }: AddTransactionSheetProps) => {
   const [type, setType] = useState<"expense" | "income">("expense");
+  const navigate = useNavigate();
   const [amount, setAmount] = useState("");
   const [label, setLabel] = useState("");
   const [pmId, setPmId] = useState("");
@@ -69,11 +72,13 @@ const AddTransactionSheet = ({ open, onOpenChange }: AddTransactionSheetProps) =
     const pm = paymentMethods.find((p) => p.id === selectedPM);
     if (pm && finalAmount < 0) {
       const err = checkBalanceSufficiency(pm, finalAmount);
-      if (err) {
+      const allowNegative = pm.method_type === "cash" || pm.method_type === "mobile_money";
+      if (err && !allowNegative) {
         toast({ title: "Solde insuffisant", description: err, variant: "destructive" });
         return;
       }
     }
+    const negativeAfter = pm && finalAmount < 0 && pm.currentBalance + finalAmount < 0 ? pm.currentBalance + finalAmount : null;
 
     try {
       await addTransaction.mutateAsync({
@@ -106,6 +111,17 @@ const AddTransactionSheet = ({ open, onOpenChange }: AddTransactionSheetProps) =
       setDate(new Date().toISOString().slice(0, 10));
       setIsRecurring(false);
       setFrequency("monthly");
+      if (pm && negativeAfter !== null) {
+        const pmId = pm.id;
+        toast({
+          title: `Votre solde ${pm.name} passe à \u2212${Math.abs(negativeAfter).toLocaleString("fr-FR")} FCFA. Ajuster mon solde de départ ?`,
+          action: (
+            <ToastAction altText="Ajuster" onClick={() => navigate(`/accounts?edit=${pmId}`)}>
+              Ajuster
+            </ToastAction>
+          ),
+        });
+      }
       onOpenChange(false);
     } catch {
       toast({ title: "Erreur lors de l'ajout", variant: "destructive" });

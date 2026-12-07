@@ -1,6 +1,6 @@
 import { BRAND_NAME } from "@/lib/brand";
 import { useState } from "react";
-import { Navigate, Link } from "react-router-dom";
+import { Navigate, Link, useSearchParams } from "react-router-dom";
 import { PUBLIC_LINKS } from "@/components/public/PublicLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -11,9 +11,22 @@ import { cn } from "@/lib/utils";
 import { lovable } from "@/integrations/lovable/index";
 const kunaLogo = "/logo.png";
 
+function traduireErreurAuth(err: any): string {
+  const msg = String(err?.message ?? err ?? "").toLowerCase();
+  const code = String(err?.code ?? "").toLowerCase();
+  if (code === "invalid_credentials" || msg.includes("invalid login credentials")) return "E-mail ou mot de passe incorrect.";
+  if (code === "email_not_confirmed" || msg.includes("email not confirmed")) return "Confirmez d'abord votre e-mail : ouvrez le lien reçu dans votre boîte mail.";
+  if (code === "weak_password" || msg.includes("password should be at least")) return "Le mot de passe doit faire au moins 6 caractères.";
+  if (code === "user_already_exists" || msg.includes("user already registered") || msg.includes("already been registered")) return "Un compte existe déjà avec cet e-mail. Connectez-vous.";
+  if (msg.includes("failed to fetch") || msg.includes("network")) return "Pas de connexion. Vérifiez votre réseau et réessayez.";
+  return "Une erreur est survenue. Réessayez.";
+}
+
 const Auth = () => {
   const { user, loading } = useAuth();
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [searchParams] = useSearchParams();
+  const [mode, setMode] = useState<"login" | "register">(searchParams.get("mode") === "register" ? "register" : "login");
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -37,7 +50,7 @@ const Auth = () => {
 
     try {
       if (mode === "register") {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
@@ -46,10 +59,10 @@ const Auth = () => {
           },
         });
         if (error) throw error;
-        toast({
-          title: "Compte créé ✓",
-          description: "Vérifiez votre email pour confirmer votre inscription.",
-        });
+        if (!data.session) {
+          setPendingEmail(email);
+          setMode("login");
+        }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email,
@@ -60,7 +73,7 @@ const Auth = () => {
     } catch (error: any) {
       toast({
         title: "Erreur",
-        description: error.message,
+        description: traduireErreurAuth(error),
         variant: "destructive",
       });
     } finally {
@@ -176,13 +189,19 @@ const Auth = () => {
                   if (error) throw error;
                   toast({ title: "Email envoyé ✓", description: "Vérifiez votre boîte mail pour réinitialiser votre mot de passe." });
                 } catch (err: any) {
-                  toast({ title: "Erreur", description: err.message, variant: "destructive" });
+                  toast({ title: "Erreur", description: traduireErreurAuth(err), variant: "destructive" });
                 }
               }}
               className="w-full text-center text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
               Mot de passe oublié ?
             </button>
+          )}
+
+          {pendingEmail && (
+            <p role="status" className="rounded-xl bg-muted p-3 text-sm text-foreground">
+              Compte créé. Ouvrez l'e-mail envoyé à {pendingEmail} et cliquez sur le lien pour activer votre compte.
+            </p>
           )}
 
           {/* Divider */}

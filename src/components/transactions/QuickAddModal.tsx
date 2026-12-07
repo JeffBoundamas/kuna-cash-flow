@@ -9,6 +9,8 @@ import { useAddRecurringTransaction, type RecurringFrequency } from "@/hooks/use
 import { useActivePaymentMethodsWithBalance, checkBalanceSufficiency } from "@/hooks/use-payment-methods-with-balance";
 import PaymentMethodPicker from "@/components/payment-methods/PaymentMethodPicker";
 import { toast } from "@/hooks/use-toast";
+import { ToastAction } from "@/components/ui/toast";
+import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import CalculatorKeypad from "./CalculatorKeypad";
 import CategoryListPicker from "./CategoryListPicker";
@@ -36,6 +38,7 @@ interface QuickAddModalProps {
 const QuickAddModal = ({ open, onOpenChange }: QuickAddModalProps) => {
   const defaults = getDefaults();
   const [type, setType] = useState<"expense" | "income">(defaults.type);
+  const navigate = useNavigate();
   const [amount, setAmount] = useState("");
   const [label, setLabel] = useState("");
   const [note, setNote] = useState("");
@@ -97,11 +100,13 @@ const QuickAddModal = ({ open, onOpenChange }: QuickAddModalProps) => {
     const pm = paymentMethods.find((p) => p.id === selectedPM);
     if (pm && finalAmount < 0) {
       const err = checkBalanceSufficiency(pm, finalAmount);
-      if (err) {
+      const allowNegative = pm.method_type === "cash" || pm.method_type === "mobile_money";
+      if (err && !allowNegative) {
         toast({ title: "Solde insuffisant", description: err, variant: "destructive" });
         return;
       }
     }
+    const negativeAfter = pm && finalAmount < 0 && pm.currentBalance + finalAmount < 0 ? pm.currentBalance + finalAmount : null;
 
     try {
       await addTransaction.mutateAsync({
@@ -129,6 +134,17 @@ const QuickAddModal = ({ open, onOpenChange }: QuickAddModalProps) => {
         title: "Transaction ajoutée ✓",
         description: `${label || "Transaction"} — ${parseInt(amount).toLocaleString("fr-FR")} XAF`,
       });
+      if (pm && negativeAfter !== null) {
+        const pmId = pm.id;
+        toast({
+          title: `Votre solde ${pm.name} passe à \u2212${Math.abs(negativeAfter).toLocaleString("fr-FR")} FCFA. Ajuster mon solde de départ ?`,
+          action: (
+            <ToastAction altText="Ajuster" onClick={() => navigate(`/accounts?edit=${pmId}`)}>
+              Ajuster
+            </ToastAction>
+          ),
+        });
+      }
       onOpenChange(false);
     } catch {
       toast({ title: "Erreur lors de l'ajout", variant: "destructive" });

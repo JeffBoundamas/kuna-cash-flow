@@ -1,4 +1,5 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Plus, ArrowRightLeft, ArrowLeft, Pencil, TrendingUp, TrendingDown, ShieldCheck } from "lucide-react";
 import { icons } from "lucide-react";
 import { usePaymentMethodsWithBalance, type PaymentMethodWithBalance } from "@/hooks/use-payment-methods-with-balance";
@@ -80,6 +81,18 @@ const Accounts = () => {
     setEditPM(pm);
     setShowPMSheet(true);
   };
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const editParam = searchParams.get("edit");
+  useEffect(() => {
+    if (!editParam || isLoading) return;
+    const target = methods.find((m) => m.id === editParam);
+    if (target) handleEditPM(target);
+    const next = new URLSearchParams(searchParams);
+    next.delete("edit");
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editParam, isLoading, methods]);
 
   if (isLoading) {
     return (
