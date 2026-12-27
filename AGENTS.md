@@ -16,3 +16,4 @@
 - Une notification ouvre l'élément concerné (`src/lib/notification-target.ts`) ; tout nouveau type doit y avoir sa destination.
 - La question « Où est passé l'argent ? » porte la promesse de Kuna : elle reste le titre du donut sur l'accueil (tous les habillages), dans le Rapport et dans le PDF.
 - Rubrique créée par l'application : toujours `ensureCategory` (`src/lib/ensure-category.ts`), jamais `maybeSingle` + insertion (doublons « Tontine »).
+- Confirmations : utiliser `ConfirmDialog` (`src/components/ui/confirm-dialog.tsx`), jamais `window.confirm` (le navigateur peut le bloquer et le bouton ne répond plus).

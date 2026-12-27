@@ -203,3 +203,18 @@ export const useCancelObligation = () => {
     },
   });
 };
+
+/** Remet dans les totaux une créance ou un engagement retiré. */
+export const useRestoreObligation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (ob: Obligation) => {
+      const status = ob.remaining_amount < ob.total_amount ? ("partially_paid" as const) : ("active" as const);
+      const { error } = await supabase.from("obligations").update({ status }).eq("id", ob.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["obligations"] });
+    },
+  });
+};

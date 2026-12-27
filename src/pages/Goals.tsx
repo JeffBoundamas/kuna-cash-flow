@@ -5,6 +5,7 @@ import { useGoals, useDeleteGoal } from "@/hooks/use-goals";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import ConfirmDialog from "@/components/ui/confirm-dialog";
 import AddGoalSheet from "@/components/goals/AddGoalSheet";
 import EditGoalSheet from "@/components/goals/EditGoalSheet";
 import AddFundsSheet from "@/components/goals/AddFundsSheet";
@@ -29,6 +30,7 @@ const GoalsPage = () => {
   const [addOpen, setAddOpen] = useState(false);
   const [fundsGoal, setFundsGoal] = useState<Goal | null>(null);
   const [editGoal, setEditGoal] = useState<Goal | null>(null);
+  const [goalToDelete, setGoalToDelete] = useState<Goal | null>(null);
   const [celebrating, setCelebrating] = useState(false);
 
   const handleCelebrationDone = useCallback(() => setCelebrating(false), []);
@@ -195,13 +197,8 @@ const GoalsPage = () => {
                   size="sm"
                   variant="ghost"
                   className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
-                  onClick={() => {
-                    if (confirm("Supprimer cet objectif ?")) {
-                      deleteGoal.mutate(goal.id, {
-                        onSuccess: () => toast.success("Objectif supprimé"),
-                      });
-                    }
-                  }}
+                  aria-label="Supprimer"
+                  onClick={() => setGoalToDelete(goal)}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
@@ -220,6 +217,20 @@ const GoalsPage = () => {
         </p>
       </div>
 
+      <ConfirmDialog
+        open={!!goalToDelete}
+        onOpenChange={(v) => { if (!v) setGoalToDelete(null); }}
+        title="Supprimer cet objectif ?"
+        description={goalToDelete ? `« ${goalToDelete.name} » sera supprimé définitivement.` : undefined}
+        confirmLabel="Supprimer"
+        onConfirm={() => {
+          if (!goalToDelete) return;
+          deleteGoal.mutate(goalToDelete.id, {
+            onSuccess: () => toast.success("Objectif supprimé"),
+            onError: () => toast.error("La suppression n'a pas été enregistrée. Réessayez."),
+          });
+        }}
+      />
       <AddGoalSheet open={addOpen} onOpenChange={setAddOpen} />
       <EditGoalSheet
         open={!!editGoal}

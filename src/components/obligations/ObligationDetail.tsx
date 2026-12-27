@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { ArrowLeft, Ban, Plus, Pencil } from "lucide-react";
+import { ArrowLeft, Plus, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { Progress } from "@/components/ui/progress";
 import { formatXAF } from "@/lib/currency";
 import { cn } from "@/lib/utils";
-import { useObligationPayments, useCancelObligation } from "@/hooks/use-obligations";
+import { useObligationPayments, useCancelObligation, useRestoreObligation } from "@/hooks/use-obligations";
 import { usePaymentMethodsWithBalance } from "@/hooks/use-payment-methods-with-balance";
 import { toast } from "@/hooks/use-toast";
 import LogObligationPaymentSheet from "./LogObligationPaymentSheet";
@@ -32,10 +33,12 @@ const statusLabels: Record<string, string> = {
 const ObligationDetail = ({ obligation: ob, onBack }: Props) => {
   const [showPayment, setShowPayment] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
+  const [askCancel, setAskCancel] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
   const { data: payments = [] } = useObligationPayments(ob.id);
   const { data: accounts = [] } = usePaymentMethodsWithBalance();
   const cancelOb = useCancelObligation();
+  const restoreOb = useRestoreObligation();
   const isCreance = ob.type === "creance";
 
   const accMap = new Map(accounts.map(a => [a.id, a]));
@@ -44,13 +47,21 @@ const ObligationDetail = ({ obligation: ob, onBack }: Props) => {
     : 0;
 
   const handleCancel = async () => {
-    if (!confirm("Annuler cette obligation ?")) return;
     try {
       await cancelOb.mutateAsync(ob.id);
-      toast({ title: "Obligation annulée" });
+      toast({ title: isCreance ? "Créance retirée" : "Engagement retiré", description: "Il reste dans l'historique, où vous pouvez le rétablir." });
       onBack();
     } catch {
-      toast({ title: "Erreur", variant: "destructive" });
+      toast({ title: "Le retrait n'a pas été enregistré", description: "Vérifiez votre connexion et réessayez.", variant: "destructive" });
+    }
+  };
+
+  const handleRestore = async () => {
+    try {
+      await restoreOb.mutateAsync(ob);
+      toast({ title: isCreance ? "Créance rétablie" : "Engagement rétabli" });
+    } catch {
+      toast({ title: "Le rétablissement n'a pas été enregistré", description: "Vérifiez votre connexion et réessayez.", variant: "destructive" });
     }
   };
 
@@ -124,13 +135,19 @@ const ObligationDetail = ({ obligation: ob, onBack }: Props) => {
             <Plus className="h-4 w-4" />
             Enregistrer un paiement
           </Button>
-          <Button variant="outline" onClick={() => setShowEdit(true)} size="icon" className="shrink-0">
+          <Button variant="outline" onClick={() => setShowEdit(true)} size="icon" className="shrink-0" aria-label="Modifier">
             <Pencil className="h-4 w-4" />
           </Button>
-          <Button variant="outline" onClick={handleCancel} size="icon" className="shrink-0">
-            <Ban className="h-4 w-4" />
+          <Button variant="outline" onClick={() => setAskCancel(true)} disabled={cancelOb.isPending} size="icon" className="shrink-0" aria-label="Retirer">
+            <Trash2 className="h-4 w-4" />
           </Button>
         </div>
+      )}
+      {ob.status === "cancelled" && (
+        <Button variant="outline" onClick={handleRestore} disabled={restoreOb.isPending} className="w-full gap-1.5">
+          <RotateCcw className="h-4 w-4" />
+          Rétablir
+        </Button>
       )}
 
       {/* Celebration overlay */}
@@ -180,6 +197,15 @@ const ObligationDetail = ({ obligation: ob, onBack }: Props) => {
             onBack();
           }, 3000);
         }}
+      />
+
+      <ConfirmDialog
+        open={askCancel}
+        onOpenChange={setAskCancel}
+        title={isCreance ? "Retirer cette créance ?" : "Retirer cet engagement ?"}
+        description={`${ob.person_name}, ${formatXAF(ob.remaining_amount)}. Il ne comptera plus dans vos totaux. Vous pourrez le rétablir.`}
+        confirmLabel="Retirer"
+        onConfirm={handleCancel}
       />
 
       <EditObligationSheet

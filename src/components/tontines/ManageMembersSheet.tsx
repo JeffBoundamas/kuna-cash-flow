@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -165,6 +166,7 @@ const SortableMemberRow = ({
 /* ─── Main Sheet ─── */
 const ManageMembersSheet = ({ open, onOpenChange, tontine }: Props) => {
   const { data: dbMembers = [] } = useTontineMembers(tontine.id);
+  const [memberToDelete, setMemberToDelete] = useState<TontineMember | null>(null);
   const [localMembers, setLocalMembers] = useState<TontineMember[]>([]);
   const updateMember = useUpdateTontineMember();
   const addMember = useAddTontineMember();
@@ -288,8 +290,10 @@ const ManageMembersSheet = ({ open, onOpenChange, tontine }: Props) => {
       toast.error("Minimum 2 membres par tontine");
       return;
     }
-    if (!confirm(`Supprimer ${member.member_name} ?`)) return;
+    setMemberToDelete(member);
+  };
 
+  const confirmDeleteMember = (member: TontineMember) => {
     deleteMember.mutate(member.id, {
       onSuccess: () => {
         const remaining = localMembers
@@ -372,6 +376,14 @@ const ManageMembersSheet = ({ open, onOpenChange, tontine }: Props) => {
         >
           Enregistrer
         </Button>
+        <ConfirmDialog
+          open={!!memberToDelete}
+          onOpenChange={(v) => { if (!v) setMemberToDelete(null); }}
+          title={`Supprimer ${memberToDelete?.member_name ?? "ce membre"} ?`}
+          description="Les tours suivants seront décalés."
+          confirmLabel="Supprimer"
+          onConfirm={() => { if (memberToDelete) confirmDeleteMember(memberToDelete); }}
+        />
       </SheetContent>
     </Sheet>
   );
