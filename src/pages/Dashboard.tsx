@@ -145,6 +145,7 @@ const Dashboard = () => {
         onModeChange={setMode}
         onOpenAccounts={() => navigate("/portfolio")}
         onOpenReport={() => navigate("/report")}
+        onOpenMovements={(nature) => navigate(`/transactions?type=${nature}`)}
       />
 
       <div className="space-y-5 px-5 pt-5">

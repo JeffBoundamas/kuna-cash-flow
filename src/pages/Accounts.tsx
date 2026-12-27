@@ -165,7 +165,7 @@ const Accounts = () => {
                       <p className="text-sm font-medium truncate">{tx.label}</p>
                       <p className="text-[11px] text-muted-foreground truncate">{cat?.name} · {formatDate(tx.date)}</p>
                     </div>
-                    <p className={cn("text-sm font-bold font-display text-right flex-shrink-0", isIncome ? "text-primary" : "text-foreground")}>
+                    <p className={cn("text-sm font-bold font-display text-right flex-shrink-0", isIncome ? "text-income" : "text-destructive")}>
                       {isIncome ? "+" : ""}{formatXAF(tx.amount)}
                     </p>
                   </div>

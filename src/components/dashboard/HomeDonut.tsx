@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import Money from "@/components/Money";
 import BreakdownToggle from "@/components/dashboard/BreakdownToggle";
 import MonthPicker from "@/components/dashboard/MonthPicker";
@@ -7,7 +8,7 @@ import { accountIcon, fitted, type HomeProps } from "@/components/dashboard/home
 import { categoryColor } from "@/lib/category-visuals";
 import { cn } from "@/lib/utils";
 
-/** Accueil « Grand donut » : d'abord où part l'argent, puis ce qu'il en reste et où. */
+/** Accueil « Grand donut » : ce qu'on a, ce qui est entré et sorti, puis où part l'argent. */
 const HomeDonut = (p: HomeProps) => {
   const [selected, setSelected] = useState<string | null>(null);
   const slice = p.slices.find((s) => s.key === selected);
@@ -17,14 +18,32 @@ const HomeDonut = (p: HomeProps) => {
 
   return (
     <>
-      <section className="px-5 pt-1" aria-label="Dépenses du mois">
+      <section className="px-5 text-center" aria-label="Solde total">
+        <p className="text-[15px] text-muted-foreground">J'ai en tout</p>
+        <Money amount={p.totalBalance} unit className={cn("block text-[2.7rem] leading-[1.05]", p.totalBalance < 0 && "text-destructive")} />
+      </section>
+
+      <section className="px-5 pt-2" aria-label="Entrées et dépenses du mois">
+        <div className="-mb-1 grid grid-cols-2 divide-x divide-border border-y border-border">
+          {([["income", "Reçu", p.income, ArrowDownLeft, "text-income"], ["expense", "Dépensé", p.spent, ArrowUpRight, "text-destructive"]] as const).map(
+            ([nature, label, amount, Icon, color]) => (
+              <button key={nature} onClick={() => p.onOpenMovements(nature)} className="flex min-h-[58px] flex-col items-center justify-center">
+                <span className="flex items-center gap-1 text-sm">
+                  <Icon className={cn("h-4 w-4", color)} strokeWidth={2.5} />
+                  {label}
+                </span>
+                <Money amount={nature === "income" ? amount : -amount} signed className={cn("text-[1.35rem] leading-tight", color)} />
+              </button>
+            )
+          )}
+        </div>
         <MonthPicker month={p.month} max={p.currentMonth} onChange={p.onMonthChange} />
         <div className="mt-1">
           <SpendingDonut slices={p.slices} size={326} thickness={56} selected={slice?.key ?? null} onSelect={setSelected} icons>
             <span className="text-[15px] text-muted-foreground">{slice?.name ?? "Dépensé ce mois"}</span>
             <Money amount={shown} className={cn("leading-none", fitted(shown, ["text-[3.3rem]", "text-[2.7rem]", "text-[2.2rem]"]))} />
             <span className="mt-1 text-[15px] font-medium">
-              {slice ? `${slice.share} % des dépenses` : p.income > 0 ? <>sur <Money amount={p.income} className="font-sans font-medium" /> reçus</> : "FCFA"}
+              {slice ? `${slice.share} % des dépenses` : "FCFA"}
             </span>
           </SpendingDonut>
         </div>
@@ -60,9 +79,8 @@ const HomeDonut = (p: HomeProps) => {
           <rect width="100%" height="14" fill="url(#kuna-dents)" />
         </svg>
         <div className="px-5 pb-4 pt-3">
-          <p>J'ai en tout</p>
-          <Money amount={p.totalBalance} unit className="block text-[2.7rem] leading-tight" />
-          <ul className="mt-2">
+          <h2 className="pb-1 text-2xl font-semibold">Mes comptes</h2>
+          <ul>
             {p.accounts.map((a) => {
               const Icon = accountIcon(a.method_type);
               return (
@@ -70,7 +88,7 @@ const HomeDonut = (p: HomeProps) => {
                   <button onClick={p.onOpenAccounts} className="flex min-h-11 w-full items-center gap-3 text-left text-base">
                     <Icon className="h-[18px] w-[18px] text-action" />
                     <span className="min-w-0 flex-1 truncate">{a.name}</span>
-                    <Money amount={a.currentBalance} className="text-lg" />
+                    <Money amount={a.currentBalance} className={cn("text-lg", a.currentBalance < 0 && "text-hero-negative")} />
                   </button>
                 </li>
               );

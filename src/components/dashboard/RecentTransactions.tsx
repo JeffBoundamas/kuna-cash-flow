@@ -14,12 +14,15 @@ const RecentTransactions = ({ transactions, categories }: Props) => {
   const navigate = useNavigate();
   const [editTx, setEditTx] = useState<Transaction | null>(null);
   const catMap = new Map(categories.map((c) => [c.id, c]));
-  const recent = transactions.slice(0, 5);
+  // Dans l'ordre de saisie : ce qu'on vient de noter se voit tout de suite, même avec une date plus ancienne.
+  const recent = [...transactions]
+    .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.date.localeCompare(a.date))
+    .slice(0, 5);
 
   return (
     <section className="min-w-0">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-semibold text-primary">Derniers mouvements</h2>
+        <h2 className="text-2xl font-semibold text-primary">Notés récemment</h2>
         <button onClick={() => navigate("/transactions")} className="-mr-2 min-h-11 px-2 font-semibold text-primary">
           Tout voir
         </button>

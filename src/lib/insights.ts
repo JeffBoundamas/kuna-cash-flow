@@ -3,9 +3,11 @@ import { formatXAF } from "@/lib/currency";
 import { CATEGORY_COLOR_NAMES } from "@/lib/category-visuals";
 import { addDays, fromIso, toIso } from "@/lib/dates";
 
+export const isTransfer = (category?: Category): boolean => category?.name === "Transfert interne";
+
 /** Un transfert entre ses propres comptes n'est ni une dépense ni un revenu. */
 export const withoutTransfers = (transactions: Transaction[], categories: Category[]): Transaction[] => {
-  const transfers = new Set(categories.filter((c) => c.name === "Transfert interne").map((c) => c.id));
+  const transfers = new Set(categories.filter(isTransfer).map((c) => c.id));
   return transactions.filter((t) => !transfers.has(t.category_id));
 };
 

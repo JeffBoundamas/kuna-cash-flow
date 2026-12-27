@@ -5,6 +5,7 @@
 - Public pages (/a-propos, /confidentialite, /conditions) sit outside ProtectedRoute/AppLayout and use `PublicLayout`.
 - `assistant-whatsapp` : notes, annulations et bilans demandés par l'assistant WhatsApp ; l'utilisateur est reconnu par `profiles.phone` et chaque appel est confirmé auprès de l'assistant (`VERIFICATEURS`, liste fermée). Ne pas retirer ce contrôle.
 - Habillages au choix (`src/lib/skins.ts`, page /habillage) : « Grand donut » (défaut) et « Bleu et corail ». Chacun redéfinit les mêmes rôles dans `src/index.css` (`hero` = bloc plein, `action` = bouton d'ajout, `income` = entrées, `cat-*` = rubriques) ; aucune couleur en dur dans les écrans. Deux accueils (`HomeDonut`, `HomeBleu`) reçoivent les mêmes données (`HomeProps`).
+- Entrées en vert (`income`), dépenses et soldes négatifs en rouge (`destructive`, `hero-negative` sur bloc plein), transferts internes en gris.
 - Police : Barlow, titres et montants en Barlow Condensed, fichiers dans `src/assets/fonts` (disponibles hors connexion).
 - Le donut des dépenses reste visible dès l'accueil, dans tous les habillages.
 - Montants à l'écran : composant `Money` ; lignes d'opération : `TransactionRow` ; icônes et teintes des catégories : `src/lib/category-visuals.ts`.

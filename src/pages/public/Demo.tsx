@@ -38,7 +38,7 @@ const DemoHome = ({ profile }: { profile: DemoProfileId }) => {
   const ofMonth = useMemo(() => transactions.filter((t) => t.date.startsWith(month)), [transactions, month]);
   const slices = useMemo(() => spendingBreakdown(ofMonth, demoCategories, mode), [ofMonth, mode]);
   const recent = useMemo(
-    () => [...transactions].sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at)).slice(0, 5),
+    () => [...transactions].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 5),
     [transactions]
   );
 
@@ -90,9 +90,10 @@ const DemoHome = ({ profile }: { profile: DemoProfileId }) => {
         onModeChange={setMode}
         onOpenAccounts={needsAccount}
         onOpenReport={needsAccount}
+        onOpenMovements={needsAccount}
       />
       <section className="px-5 pt-6">
-        <h2 className="text-2xl font-semibold text-primary">Derniers mouvements</h2>
+        <h2 className="text-2xl font-semibold text-primary">Notés récemment</h2>
         <div className="divide-y divide-border">
           {recent.map((t) => <TransactionRow key={t.id} tx={t} category={catMap.get(t.category_id)} detail={dayLabel(t.date, undefined, "short")} />)}
         </div>

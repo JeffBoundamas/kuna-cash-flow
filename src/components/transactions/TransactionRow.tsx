@@ -1,5 +1,6 @@
 import Money from "@/components/Money";
 import { categoryColor, categoryIcon, onCategoryColor } from "@/lib/category-visuals";
+import { isTransfer } from "@/lib/insights";
 import { cn } from "@/lib/utils";
 import type { Category, Transaction } from "@/lib/types";
 
@@ -28,7 +29,7 @@ const TransactionRow = ({ tx, category, detail }: TransactionRowProps) => {
           {[category?.name, detail, tx.status === "Planned" ? "prévu" : null].filter(Boolean).join(", ")}
         </p>
       </div>
-      <Money amount={tx.amount} signed className={cn("text-lg", isIncome && "text-income")} />
+      <Money amount={tx.amount} signed className={cn("text-lg", isTransfer(category) ? "text-muted-foreground" : isIncome ? "text-income" : "text-destructive")} />
     </div>
   );
 };

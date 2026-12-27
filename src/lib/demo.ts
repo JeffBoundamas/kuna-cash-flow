@@ -82,7 +82,7 @@ export interface DemoState {
 
 export const newDemoEntry = (date: string, label: string, amount: number, category: string, accountId: string, id: string): Transaction => ({
   id, user_id: "", account_id: null, category_id: category, payment_method_id: accountId, amount, label,
-  status: "Realized", date, sms_reference: null, created_at: `${date}T${id}`, updated_at: "",
+  status: "Realized", date, sms_reference: null, created_at: id.startsWith("z") ? id : `${date}T${id}`, updated_at: "",
 });
 
 /** Mois en cours, jamais de date à venir. */

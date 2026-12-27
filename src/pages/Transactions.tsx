@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { ChartColumn, MessageSquare, Search, X } from "lucide-react";
 import Money from "@/components/Money";
 import TransactionRow from "@/components/transactions/TransactionRow";
@@ -29,13 +29,17 @@ const iconButton = "flex h-11 w-11 items-center justify-center rounded-full";
 
 const Transactions = () => {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const skin = useSkin();
   const blue = skin === "bleu";
   const [search, setSearch] = useState("");
   const [searching, setSearching] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
   const [editTx, setEditTx] = useState<Transaction | null>(null);
-  const [filters, setFilters] = useState<TransactionFilters>(emptyFilters);
+  const [filters, setFilters] = useState<TransactionFilters>(() => {
+    const type = params.get("type");
+    return type === "income" || type === "expense" ? { ...emptyFilters, nature: type } : emptyFilters;
+  });
 
   const { data: transactions = [], isLoading } = useAllTransactions();
   const { data: categories = [] } = useCategories();
@@ -167,7 +171,7 @@ const Transactions = () => {
             <p className="mt-2 flex flex-wrap justify-between gap-x-3 text-[15px]">
               <span>Ce mois-ci</span>
               <span>
-                <Money amount={monthSpent} className="font-sans" /> dépensés, <Money amount={monthIncome} className="font-sans text-income" /> reçus
+                <Money amount={monthSpent} className="font-sans text-destructive" /> dépensés, <Money amount={monthIncome} className="font-sans text-income" /> reçus
               </span>
             </p>
           </div>

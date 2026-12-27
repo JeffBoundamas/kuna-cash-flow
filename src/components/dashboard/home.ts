@@ -17,6 +17,7 @@ export interface HomeProps {
   onModeChange: (mode: BreakdownMode) => void;
   onOpenAccounts: () => void;
   onOpenReport: () => void;
+  onOpenMovements: (nature: "income" | "expense") => void;
 }
 
 export const accountIcon = (type: string): LucideIcon =>

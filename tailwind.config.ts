@@ -59,6 +59,7 @@ export default {
         hero: {
           DEFAULT: "hsl(var(--hero))",
           foreground: "hsl(var(--hero-foreground))",
+          negative: "hsl(var(--hero-negative))",
         },
         action: {
           DEFAULT: "hsl(var(--action))",
