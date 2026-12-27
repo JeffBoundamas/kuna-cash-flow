@@ -56,6 +56,11 @@ export default {
           foreground: "hsl(var(--gold-foreground))",
           muted: "hsl(var(--gold-muted))",
         },
+        forest: {
+          DEFAULT: "hsl(var(--forest))",
+          foreground: "hsl(var(--forest-foreground))",
+        },
+        sage: "hsl(var(--sage))",
         emerald: {
           light: "hsl(var(--emerald-light))",
           dark: "hsl(var(--emerald-dark))",

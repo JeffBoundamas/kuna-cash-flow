@@ -9,7 +9,9 @@ import InstallPrompt from "@/components/pwa/InstallPrompt";
 import PushNotificationBanner from "@/components/pwa/PushNotificationBanner";
 import NotificationBell from "@/components/notifications/NotificationBell";
 import { useAppBootstrap } from "@/hooks/use-app-bootstrap";
+import { useTransactionsRealtime } from "@/hooks/use-transactions";
 import { useOfflineQueue } from "@/hooks/use-offline-queue";
+import { BRAND_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
 interface AppLayoutProps {
@@ -23,6 +25,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   const location = useLocation();
   useAppBootstrap();
   useOfflineQueue();
+  useTransactionsRealtime();
 
   const queryClient = useQueryClient();
 
@@ -80,7 +83,11 @@ const AppLayout = ({ children }: AppLayoutProps) => {
       {/* Main content wrapper - offset for sidebar on desktop */}
       <div className="lg:pl-60">
         {/* Top notification bar */}
-        <div className="sticky top-0 z-30 flex justify-end px-4 py-2 bg-background/80 backdrop-blur-sm mx-auto max-w-lg md:max-w-2xl lg:max-w-6xl xl:max-w-7xl">
+        <div className="sticky top-0 z-30 flex items-center justify-between lg:justify-end px-4 py-2 bg-background/90 backdrop-blur-sm mx-auto max-w-lg md:max-w-2xl lg:max-w-6xl xl:max-w-7xl">
+          <div className="flex items-center gap-2 lg:hidden">
+            <img src="/logo.png" alt="" className="h-7 w-7" />
+            <span className="font-display text-base font-semibold text-primary">{BRAND_NAME}</span>
+          </div>
           <NotificationBell />
         </div>
 
@@ -116,7 +123,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
         {!hideGlobalFab && (
           <button
             onClick={() => setShowQuickAdd(true)}
-            className="fixed bottom-20 right-4 lg:bottom-8 lg:right-8 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-transform hover:scale-105 active:scale-95"
+            className="fixed bottom-20 right-4 lg:bottom-8 lg:right-8 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gold text-forest shadow-lg shadow-forest/25 transition-transform hover:scale-105 active:scale-95"
             aria-label="Ajout rapide"
           >
             <Plus className="h-6 w-6" />

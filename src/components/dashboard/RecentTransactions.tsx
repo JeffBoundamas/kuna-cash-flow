@@ -1,23 +1,10 @@
-import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { formatXAF } from "@/lib/currency";
-import type { Transaction, Category } from "@/lib/types";
-import { useNavigate } from "react-router-dom";
 import { useState } from "react";
-import AddTransactionSheet from "@/components/transactions/AddTransactionSheet";
-
-const COLOR_MAP: Record<string, string> = {
-  red: "hsl(0, 84%, 50%)",
-  orange: "hsl(25, 95%, 53%)",
-  amber: "hsl(38, 92%, 50%)",
-  yellow: "hsl(48, 96%, 53%)",
-  green: "hsl(142, 71%, 45%)",
-  emerald: "hsl(160, 84%, 30%)",
-  blue: "hsl(210, 100%, 52%)",
-  indigo: "hsl(235, 60%, 50%)",
-  violet: "hsl(270, 60%, 55%)",
-  rose: "hsl(340, 75%, 55%)",
-};
+import { ChevronRight } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import EditTransactionSheet from "@/components/transactions/EditTransactionSheet";
+import TransactionRow from "@/components/transactions/TransactionRow";
+import { dayLabel } from "@/lib/dates";
+import type { Transaction, Category } from "@/lib/types";
 
 interface Props {
   transactions: Transaction[];
@@ -26,53 +13,34 @@ interface Props {
 
 const RecentTransactions = ({ transactions, categories }: Props) => {
   const navigate = useNavigate();
-  const [addOpen, setAddOpen] = useState(false);
+  const [editTx, setEditTx] = useState<Transaction | null>(null);
   const catMap = new Map(categories.map((c) => [c.id, c]));
   const recent = transactions.slice(0, 5);
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4 animate-fade-in" style={{ animationDelay: "0.25s" }}>
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold font-display">Dernières transactions</h2>
-        <div className="flex gap-1.5">
-          <Button size="sm" variant="ghost" onClick={() => setAddOpen(true)} className="h-7 w-7 p-0">
-            <Plus className="h-4 w-4" />
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => navigate("/transactions")} className="h-7 text-xs px-2">
-            Voir tout
-          </Button>
-        </div>
+    <section className="min-w-0 animate-fade-in">
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="text-lg font-semibold">Derniers mouvements</h2>
+        <button onClick={() => navigate("/transactions")} className="-mr-2 inline-flex min-h-11 items-center gap-0.5 px-2 text-sm font-semibold text-primary">
+          Tout voir
+          <ChevronRight className="h-4 w-4" />
+        </button>
       </div>
-
       {recent.length === 0 ? (
-        <p className="text-xs text-muted-foreground py-4 text-center">Aucune transaction ce mois-ci.</p>
+        <p className="rounded-3xl bg-card p-6 text-sm text-muted-foreground">
+          Aucun mouvement pour l'instant. Touchez + pour noter votre première dépense.
+        </p>
       ) : (
-        <div className="space-y-2.5">
-          {recent.map((tx) => {
-            const cat = catMap.get(tx.category_id);
-            const color = cat ? (COLOR_MAP[cat.color] || COLOR_MAP.blue) : COLOR_MAP.blue;
-            return (
-              <div key={tx.id} className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="h-8 w-8 rounded-full flex items-center justify-center text-[10px] font-bold text-white flex-shrink-0" style={{ backgroundColor: color }}>
-                    {(cat?.name || "?").slice(0, 2).toUpperCase()}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium truncate">{tx.label || cat?.name || "—"}</p>
-                    <p className="text-[11px] text-muted-foreground">{new Date(tx.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</p>
-                  </div>
-                </div>
-                <span className={`text-sm font-bold font-display whitespace-nowrap ${tx.amount >= 0 ? "text-primary" : "text-destructive"}`}>
-                  {tx.amount >= 0 ? "+" : ""}{formatXAF(tx.amount)}
-                </span>
-              </div>
-            );
-          })}
+        <div className="divide-y divide-border/70 overflow-hidden rounded-3xl bg-card">
+          {recent.map((tx) => (
+            <button key={tx.id} onClick={() => setEditTx(tx)} className="block w-full text-left transition-colors active:bg-muted/60">
+              <TransactionRow tx={tx} category={catMap.get(tx.category_id)} detail={dayLabel(tx.date, undefined, "short")} />
+            </button>
+          ))}
         </div>
       )}
-
-      <AddTransactionSheet open={addOpen} onOpenChange={setAddOpen} />
-    </div>
+      <EditTransactionSheet open={!!editTx} onOpenChange={(o) => { if (!o) setEditTx(null); }} transaction={editTx} />
+    </section>
   );
 };
 

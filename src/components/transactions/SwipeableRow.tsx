@@ -59,9 +59,9 @@ const SwipeableRow = ({ children, onDelete, onTap }: SwipeableRowProps) => {
   }, [showDelete, onTap]);
 
   return (
-    <div className="relative overflow-hidden rounded-xl">
-      {/* Delete background */}
-      <div className="absolute inset-y-0 right-0 flex items-center justify-end bg-destructive px-5 rounded-xl">
+    <div className="relative overflow-hidden">
+      {/* Fond « Supprimer », monté seulement pendant le glissement */}
+      {offset < 0 && <div className="absolute inset-y-0 right-0 flex w-32 items-center justify-end bg-destructive px-4">
         <button
           onClick={(e) => { e.stopPropagation(); onDelete(); }}
           className="flex items-center gap-2 text-destructive-foreground text-xs font-semibold"
@@ -69,7 +69,7 @@ const SwipeableRow = ({ children, onDelete, onTap }: SwipeableRowProps) => {
           <Trash2 className="h-4 w-4" />
           Supprimer
         </button>
-      </div>
+      </div>}
 
       {/* Content */}
       <div
@@ -79,7 +79,7 @@ const SwipeableRow = ({ children, onDelete, onTap }: SwipeableRowProps) => {
         onTouchEnd={handleTouchEnd}
         onClick={handleClick}
         className={cn(
-          "relative bg-card border border-border rounded-xl cursor-pointer",
+          "relative bg-card cursor-pointer",
           !swiping && "transition-transform duration-200"
         )}
         style={{ transform: `translateX(${offset}px)` }}

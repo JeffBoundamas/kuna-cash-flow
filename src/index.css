@@ -6,42 +6,47 @@
 
 @layer base {
   :root {
-    --background: 40 20% 97%;
-    --foreground: 217 33% 17%;
+    --background: 40 38% 94%;
+    --foreground: 162 32% 12%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 217 33% 17%;
+    --card: 42 60% 99%;
+    --card-foreground: 162 32% 12%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 217 33% 17%;
+    --popover: 42 60% 99%;
+    --popover-foreground: 162 32% 12%;
 
-    --primary: 160 84% 30%;
+    --primary: 160 58% 23%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 160 20% 94%;
-    --secondary-foreground: 160 84% 25%;
+    --secondary: 140 22% 89%;
+    --secondary-foreground: 160 58% 20%;
 
-    --muted: 220 14% 96%;
-    --muted-foreground: 215 16% 47%;
+    --muted: 40 24% 89%;
+    --muted-foreground: 160 9% 36%;
 
     --accent: 43 74% 49%;
     --accent-foreground: 217 33% 12%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 11 63% 43%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 160 84% 30%;
+    --border: 40 22% 86%;
+    --input: 40 22% 84%;
+    --ring: 160 58% 23%;
 
-    --radius: 0.75rem;
+    --radius: 1rem;
 
     --gold: 43 74% 49%;
     --gold-foreground: 43 90% 15%;
     --gold-muted: 43 40% 92%;
 
-    --emerald-light: 160 60% 95%;
-    --emerald-dark: 160 84% 20%;
+    --emerald-light: 140 28% 90%;
+    --emerald-dark: 160 58% 20%;
+
+    /* « Crème et forêt » : le vert forêt est réservé au solde ; la sauge sert aux graphiques */
+    --forest: 162 58% 13%;
+    --forest-foreground: 42 50% 95%;
+    --sage: 138 24% 74%;
 
     --success: 142 71% 45%;
     --warning: 38 92% 50%;
@@ -58,6 +63,10 @@
   }
 
   .dark {
+    --forest: 162 45% 16%;
+    --forest-foreground: 42 40% 95%;
+    --sage: 150 18% 40%;
+
     --background: 217 33% 8%;
     --foreground: 210 20% 95%;
 

@@ -31,17 +31,18 @@ const natureOptions: { value: NatureFilter; label: string }[] = [
 
 const TransactionFilterBar = ({ filters, onChange }: TransactionFilterBarProps) => {
   return (
-    <div className="flex items-center gap-2">
-      <div className="flex rounded-lg border border-border overflow-hidden">
+    <div>
+      <div className="flex rounded-2xl bg-muted p-1" role="group" aria-label="Type de mouvement">
         {natureOptions.map((opt) => (
           <button
             key={opt.value}
+            aria-pressed={filters.nature === opt.value}
             onClick={() => onChange({ ...filters, nature: opt.value, categoryId: "" })}
             className={cn(
-              "px-3 py-1.5 text-xs font-medium transition-all",
+              "min-h-10 flex-1 rounded-xl px-3 text-sm font-medium transition-colors",
               filters.nature === opt.value
                 ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:bg-muted"
+                : "text-muted-foreground"
             )}
           >
             {opt.label}

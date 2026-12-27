@@ -6,7 +6,8 @@ import { enqueueTransaction } from "@/hooks/use-offline-queue";
 import { toast } from "@/hooks/use-toast";
 import type { Transaction } from "@/lib/types";
 
-export const useTransactions = (month?: number, year?: number) => {
+/** Une seule écoute pour toute l'app (appelée par AppLayout) : ce qui est noté par WhatsApp apparaît sans recharger. */
+export const useTransactionsRealtime = () => {
   const { user } = useAuth();
   const qc = useQueryClient();
 
@@ -19,12 +20,17 @@ export const useTransactions = (month?: number, year?: number) => {
         { event: "*", schema: "public", table: "transactions" },
         () => {
           qc.invalidateQueries({ queryKey: ["transactions"] });
+          qc.invalidateQueries({ queryKey: ["transactions-all"] });
           qc.invalidateQueries({ queryKey: ["payment_methods"] });
         }
       )
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [user, qc]);
+};
+
+export const useTransactions = (month?: number, year?: number) => {
+  const { user } = useAuth();
 
   return useQuery({
     queryKey: ["transactions", user?.id, month, year],

@@ -1,19 +1,7 @@
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { formatXAFShort } from "@/lib/currency";
+import { categoryColor } from "@/lib/category-visuals";
 import type { Transaction, Category } from "@/lib/types";
-
-const COLOR_MAP: Record<string, string> = {
-  red: "hsl(0, 84%, 50%)",
-  orange: "hsl(25, 95%, 53%)",
-  amber: "hsl(38, 92%, 50%)",
-  yellow: "hsl(48, 96%, 53%)",
-  green: "hsl(142, 71%, 45%)",
-  emerald: "hsl(160, 84%, 30%)",
-  blue: "hsl(210, 100%, 52%)",
-  indigo: "hsl(235, 60%, 50%)",
-  violet: "hsl(270, 60%, 55%)",
-  rose: "hsl(340, 75%, 55%)",
-};
 
 interface Props {
   transactions: Transaction[];
@@ -30,7 +18,7 @@ const ExpensesByCategoryDonut = ({ transactions, categories }: Props) => {
       const cat = catMap.get(t.category_id);
       if (!cat) return;
       if (!byCategory[cat.id]) {
-        byCategory[cat.id] = { name: cat.name, color: COLOR_MAP[cat.color] || COLOR_MAP.blue, value: 0 };
+        byCategory[cat.id] = { name: cat.name, color: categoryColor(cat.color), value: 0 };
       }
       byCategory[cat.id].value += Math.abs(t.amount);
     });

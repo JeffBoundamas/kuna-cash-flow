@@ -1,13 +1,9 @@
 import { useState, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  Search,
-  TrendingUp,
-  TrendingDown,
-  Wallet,
-  MessageSquare,
-} from "lucide-react";
-import { formatXAF, formatXAFShort } from "@/lib/currency";
+import { ChartColumn, MessageSquare, Search } from "lucide-react";
+import Money from "@/components/Money";
+import TransactionRow from "@/components/transactions/TransactionRow";
+import { dayLabel } from "@/lib/dates";
 import { useAllTransactions, useDeleteTransaction } from "@/hooks/use-transactions";
 import { useCategories } from "@/hooks/use-categories";
 import { usePaymentMethodsWithBalance } from "@/hooks/use-payment-methods-with-balance";
@@ -20,6 +16,9 @@ import SwipeableRow from "@/components/transactions/SwipeableRow";
 import TransactionFilterBar, { emptyFilters, type TransactionFilters } from "@/components/transactions/TransactionFilterBar";
 import { toast } from "@/hooks/use-toast";
 import type { Transaction } from "@/lib/types";
+
+/** Compte d'une opération ; `account_id` ne sert plus que pour les anciennes. */
+const accountOf = (t: Transaction): string => t.payment_method_id ?? t.account_id ?? "";
 
 const Transactions = () => {
   const navigate = useNavigate();
@@ -35,6 +34,8 @@ const Transactions = () => {
   const { data: pendingSmsCount = 0 } = usePendingSmsCount();
 
   const catMap = useMemo(() => new Map(categories.map(c => [c.id, c])), [categories]);
+  const activeAccounts = useMemo(() => accounts.filter((a) => a.is_active).sort((a, b) => a.sort_order - b.sort_order), [accounts]);
+  const transferIds = useMemo(() => new Set(categories.filter((c) => c.name === "Transfert interne").map((c) => c.id)), [categories]);
   const accMap = useMemo(() => new Map(accounts.map(a => [a.id, a])), [accounts]);
 
   const filtered = useMemo(() => {
@@ -63,14 +64,14 @@ const Transactions = () => {
       if (filters.categoryId && t.category_id !== filters.categoryId) return false;
 
       // Account filter
-      if (filters.accountId && t.account_id !== filters.accountId) return false;
+      if (filters.accountId && accountOf(t) !== filters.accountId) return false;
 
       return true;
     });
   }, [search, transactions, catMap, filters]);
 
   const sorted = useMemo(() =>
-    [...filtered].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
+    [...filtered].sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at)),
     [filtered]
   );
 
@@ -83,13 +84,6 @@ const Transactions = () => {
     return groups;
   }, [sorted]);
 
-  // Running balance per account
-  const runningBalances = useMemo(() => {
-    const balances: Record<string, number> = {};
-    accounts.forEach(a => { balances[a.id] = a.currentBalance; });
-    return balances;
-  }, [accounts]);
-
   const handleDelete = useCallback(async (tx: Transaction) => {
     try {
       await deleteTx.mutateAsync({ id: tx.id });
@@ -99,155 +93,118 @@ const Transactions = () => {
     }
   }, [deleteTx]);
 
-  const formatDate = (dateStr: string) => {
-    const d = new Date(dateStr);
-    return d.toLocaleDateString("fr-FR", {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-    });
-  };
+  const isFiltered = !!search || filters.nature !== "all" || !!filters.accountId;
 
   return (
-    <div className="px-4 lg:px-6 pt-6 space-y-4 pb-24 lg:pb-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold font-display">Mouvements</h1>
-        <div className="flex items-center gap-2">
+    <div className="px-4 lg:px-6 pt-2 space-y-4 pb-24 lg:pb-8">
+      <header className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">Mouvements</h1>
+        <div className="-mr-2 flex items-center">
           <button
             onClick={() => navigate("/sms-import")}
-            className="relative px-3 py-1.5 rounded-lg hover:bg-muted transition-colors text-xs font-medium text-primary flex items-center gap-1"
+            aria-label={pendingSmsCount > 0 ? `Importer des SMS, ${pendingSmsCount} en attente` : "Importer des SMS"}
+            className="relative flex h-11 w-11 items-center justify-center rounded-full text-primary active:bg-muted"
           >
-            <MessageSquare className="h-4 w-4" />
-            <span className="hidden sm:inline">Importer SMS</span>
+            <MessageSquare className="h-5 w-5" />
             {pendingSmsCount > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground px-1">
+              <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
                 {pendingSmsCount}
               </span>
             )}
           </button>
-          <span className="text-xs text-muted-foreground">{sorted.length} transactions</span>
           <button
             onClick={() => navigate("/report")}
-            className="px-3 py-1.5 rounded-lg hover:bg-muted transition-colors text-xs font-medium text-primary"
+            aria-label="Rapports"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-primary active:bg-muted"
           >
-            Rapports
+            <ChartColumn className="h-5 w-5" />
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Running balance per account */}
-      {accounts.length > 0 && (
+      {/* Comptes : toucher pour n'afficher que ses mouvements */}
+      {activeAccounts.length > 0 && (
         <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
-          {accounts.map((acc) => (
-            <div
-              key={acc.id}
-              className="min-w-[120px] rounded-lg border border-border bg-card px-3 py-2 flex-shrink-0"
-            >
-              <div className="flex items-center gap-1.5">
-                <Wallet className="h-3 w-3 text-muted-foreground" />
-                <span className="text-[10px] text-muted-foreground truncate">{acc.name}</span>
-              </div>
-              <p className="text-xs font-bold font-display text-primary mt-0.5">
-                {formatXAFShort(runningBalances[acc.id] ?? 0)}
-              </p>
-            </div>
-          ))}
+          {activeAccounts.map((acc) => {
+            const selected = filters.accountId === acc.id;
+            return (
+              <button
+                key={acc.id}
+                aria-pressed={selected}
+                onClick={() => setFilters({ ...filters, accountId: selected ? "" : acc.id })}
+                className={cn(
+                  "min-w-[132px] flex-shrink-0 rounded-2xl px-4 py-3 text-left transition-colors",
+                  selected ? "bg-forest text-forest-foreground" : "bg-card"
+                )}
+              >
+                <span className={cn("block truncate text-xs", selected ? "opacity-75" : "text-muted-foreground")}>{acc.name}</span>
+                <Money
+                  amount={acc.currentBalance}
+                  className={cn("text-[15px] font-semibold", !selected && acc.currentBalance < 0 && "text-destructive")}
+                />
+              </button>
+            );
+          })}
         </div>
       )}
 
-      {/* Search */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
         <input
-          type="text"
-          placeholder="Rechercher par note, montant, catégorie..."
+          type="search"
+          aria-label="Rechercher un mouvement"
+          placeholder="Libellé, montant, catégorie"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full rounded-xl border border-border bg-card pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          className="w-full rounded-2xl border border-input bg-card py-3 pl-12 pr-4 text-base placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
         />
       </div>
 
-      {/* Nature filter only */}
-      <TransactionFilterBar
-        filters={filters}
-        onChange={setFilters}
-      />
+      <TransactionFilterBar filters={filters} onChange={setFilters} />
 
-      {/* Transaction List */}
       {isLoading ? (
         <div className="space-y-3">
-          {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-16 w-full rounded-xl" />)}
+          {[1, 2, 3].map((i) => <Skeleton key={i} className="h-32 w-full rounded-3xl" />)}
         </div>
       ) : sorted.length === 0 ? (
-        <p className="text-sm text-muted-foreground text-center py-8">
-          {transactions.length === 0 ? "Aucune transaction." : "Aucun résultat pour ces filtres."}
-        </p>
+        <div className="rounded-3xl bg-card p-6 text-center">
+          <p className="text-[15px]">
+            {transactions.length === 0 ? "Aucun mouvement pour l'instant." : "Aucun mouvement ne correspond."}
+          </p>
+          {transactions.length === 0 ? (
+            <button onClick={() => setShowAdd(true)} className="mt-2 min-h-11 text-sm font-semibold text-primary">Noter une dépense</button>
+          ) : (
+            <button onClick={() => { setSearch(""); setFilters(emptyFilters); }} className="mt-2 min-h-11 text-sm font-semibold text-primary">
+              Tout afficher
+            </button>
+          )}
+        </div>
       ) : (
-        <div className="space-y-4">
-          {/* Desktop column headers */}
-          <div className="hidden lg:flex items-center gap-3 px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border">
-            <div className="w-9" />
-            <div className="flex-1">Libellé</div>
-            <div className="w-28">Catégorie</div>
-            <div className="w-28">Compte</div>
-            <div className="w-20">Statut</div>
-            <div className="w-24 text-right">Montant</div>
-          </div>
-          {Object.entries(grouped).map(([date, txs]) => (
-            <div key={date} className="animate-fade-in">
-              <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">
-                {formatDate(date)}
-              </p>
-              <div className="space-y-1.5">
-                {txs.map((tx) => {
-                  const cat = catMap.get(tx.category_id);
-                  const acc = accMap.get(tx.account_id);
-                  const isIncome = tx.amount > 0;
-                  return (
-                    <SwipeableRow
-                      key={tx.id}
-                      onDelete={() => handleDelete(tx)}
-                      onTap={() => setEditTx(tx)}
-                    >
-                      <div className="flex items-center gap-3 p-3">
-                        <div
-                          className={cn(
-                            "flex h-9 w-9 items-center justify-center rounded-full flex-shrink-0",
-                            isIncome ? "bg-emerald-light" : "bg-muted"
-                          )}
-                        >
-                          {isIncome ? (
-                            <TrendingUp className="h-4 w-4 text-primary" />
-                          ) : (
-                            <TrendingDown className="h-4 w-4 text-destructive" />
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium truncate">{tx.label}</p>
-                          <p className="text-[11px] text-muted-foreground truncate lg:hidden">
-                            {cat?.name} · {acc?.name}
-                          </p>
-                        </div>
-                        {/* Desktop extra columns */}
-                        <span className="hidden lg:block text-xs text-muted-foreground w-28 truncate">{cat?.name}</span>
-                        <span className="hidden lg:block text-xs text-muted-foreground w-28 truncate">{acc?.name}</span>
-                        <span className="hidden lg:block text-xs text-muted-foreground w-20">{tx.status === "Planned" ? "Prévu" : "Réalisé"}</span>
-                        <p
-                          className={cn(
-                            "text-sm font-bold font-display whitespace-nowrap lg:w-24 lg:text-right",
-                            isIncome ? "text-primary" : "text-foreground"
-                          )}
-                        >
-                          {isIncome ? "+" : ""}
-                          {formatXAF(tx.amount)}
-                        </p>
-                      </div>
+        <div className="space-y-5">
+          {isFiltered && (
+            <p className="text-sm text-muted-foreground">
+              {sorted.length} mouvement{sorted.length > 1 ? "s" : ""}
+            </p>
+          )}
+          {Object.entries(grouped).map(([date, txs]) => {
+            const expenses = txs.filter((t) => t.amount < 0 && !transferIds.has(t.category_id));
+            const spent = expenses.reduce((s, t) => s + t.amount, 0);
+            return (
+              <section key={date}>
+                <div className="mb-2 flex items-baseline justify-between px-1">
+                  <h2 className="text-sm font-semibold font-sans">{dayLabel(date)}</h2>
+                  {expenses.length > 1 && <Money amount={spent} className="text-sm text-muted-foreground" />}
+                </div>
+                <div className="divide-y divide-border/70 overflow-hidden rounded-3xl bg-card">
+                  {txs.map((tx) => (
+                    <SwipeableRow key={tx.id} onDelete={() => handleDelete(tx)} onTap={() => setEditTx(tx)}>
+                      <TransactionRow tx={tx} category={catMap.get(tx.category_id)} detail={accMap.get(accountOf(tx))?.name} />
                     </SwipeableRow>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+                  ))}
+                </div>
+              </section>
+            );
+          })}
         </div>
       )}
 

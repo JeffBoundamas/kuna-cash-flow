@@ -10,13 +10,15 @@ export const formatXAF = (amount: number): string => {
 };
 
 export const formatXAFShort = (amount: number): string => {
-  if (amount >= 1_000_000) {
-    return `${(amount / 1_000_000).toFixed(1).replace(".0", "")}M FCFA`;
+  const sign = amount < 0 ? "-" : "";
+  const abs = Math.abs(amount);
+  if (abs >= 999_500) {
+    return `${sign}${(abs / 1_000_000).toFixed(1).replace(".0", "").replace(".", ",")}M FCFA`;
   }
-  if (amount >= 1_000) {
-    return `${(amount / 1_000).toFixed(0)}K FCFA`;
+  if (abs >= 1_000) {
+    return `${sign}${(abs / 1_000).toFixed(0)}K FCFA`;
   }
-  return `${amount} FCFA`;
+  return `${sign}${abs} FCFA`;
 };
 
 export const parseAmount = (value: string): number => {

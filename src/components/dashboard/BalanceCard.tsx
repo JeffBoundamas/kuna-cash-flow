@@ -1,5 +1,5 @@
-import { Wallet, TrendingUp, TrendingDown } from "lucide-react";
-import { formatXAF, formatXAFShort } from "@/lib/currency";
+import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import Money from "@/components/Money";
 
 interface BalanceCardProps {
   totalBalance: number;
@@ -8,35 +8,28 @@ interface BalanceCardProps {
 }
 
 const BalanceCard = ({ totalBalance, monthlyIncome, monthlyExpenses }: BalanceCardProps) => (
-  <div className="rounded-2xl bg-foreground p-5 text-background animate-fade-in">
-    <div className="flex items-center gap-2 text-sm opacity-80 mb-1">
-      <Wallet className="h-4 w-4" />
-      <span>Patrimoine Net</span>
-    </div>
-    <p className="text-2xl font-bold font-display tracking-tight">
-      {formatXAF(totalBalance)}
+  <section className="rounded-3xl bg-forest p-6 text-forest-foreground animate-fade-in">
+    <p className="text-sm opacity-75">Solde total</p>
+    <p className="mt-1 text-[2.35rem] font-semibold leading-tight tracking-tight">
+      <Money amount={totalBalance} />
     </p>
-    <div className="mt-4 flex gap-4">
-      <div className="flex items-center gap-1.5 text-xs">
-        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/20">
-          <TrendingUp className="h-3.5 w-3.5 text-primary" />
-        </div>
-        <div>
-          <p className="opacity-60">Revenus</p>
-          <p className="font-semibold">{formatXAFShort(monthlyIncome)}</p>
-        </div>
+    <dl className="mt-6 grid grid-cols-2 gap-2 border-t border-forest-foreground/15 pt-4">
+      <div>
+        <dt className="flex items-center gap-1.5 text-xs opacity-75">
+          <ArrowDownLeft className="h-3.5 w-3.5" />
+          Entrées du mois
+        </dt>
+        <dd className="mt-0.5 text-base font-semibold"><Money amount={monthlyIncome} /></dd>
       </div>
-      <div className="flex items-center gap-1.5 text-xs">
-        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-destructive/20">
-          <TrendingDown className="h-3.5 w-3.5 text-destructive" />
-        </div>
-        <div>
-          <p className="opacity-60">Dépenses</p>
-          <p className="font-semibold">{formatXAFShort(monthlyExpenses)}</p>
-        </div>
+      <div>
+        <dt className="flex items-center gap-1.5 text-xs opacity-75">
+          <ArrowUpRight className="h-3.5 w-3.5" />
+          Dépenses du mois
+        </dt>
+        <dd className="mt-0.5 text-base font-semibold"><Money amount={monthlyExpenses} /></dd>
       </div>
-    </div>
-  </div>
+    </dl>
+  </section>
 );
 
 export default BalanceCard;

@@ -27,8 +27,8 @@ const IncomeExpenseChart = ({ data }: Props) => {
               labelFormatter={(label) => label}
               contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid hsl(var(--border))" }}
             />
-            <Bar dataKey="income" fill="hsl(160, 84%, 30%)" radius={[4, 4, 0, 0]} maxBarSize={20} />
-            <Bar dataKey="expenses" fill="hsl(0, 84%, 60%)" radius={[4, 4, 0, 0]} maxBarSize={20} />
+            <Bar dataKey="income" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} maxBarSize={20} />
+            <Bar dataKey="expenses" fill="hsl(var(--sage))" radius={[4, 4, 0, 0]} maxBarSize={20} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -38,7 +38,7 @@ const IncomeExpenseChart = ({ data }: Props) => {
           Revenus
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="h-2.5 w-2.5 rounded-sm bg-destructive" />
+          <div className="h-2.5 w-2.5 rounded-sm bg-sage" />
           Dépenses
         </div>
       </div>
