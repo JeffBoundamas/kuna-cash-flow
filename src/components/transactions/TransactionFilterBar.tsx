@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { useSkin } from "@/lib/skins";
 
 export type NatureFilter = "all" | "income" | "expense";
 
@@ -24,31 +25,33 @@ interface TransactionFilterBarProps {
 }
 
 const natureOptions: { value: NatureFilter; label: string }[] = [
-  { value: "all", label: "Tous" },
-  { value: "income", label: "Revenus" },
+  { value: "all", label: "Tout" },
   { value: "expense", label: "Dépenses" },
+  { value: "income", label: "Revenus" },
 ];
 
 const TransactionFilterBar = ({ filters, onChange }: TransactionFilterBarProps) => {
+  const blue = useSkin() === "bleu";
   return (
-    <div>
-      <div className="flex rounded-2xl bg-muted p-1" role="group" aria-label="Type de mouvement">
-        {natureOptions.map((opt) => (
+    <div className={cn("flex", blue ? "gap-2" : "gap-6 border-b border-border")} role="group" aria-label="Type de mouvement">
+      {natureOptions.map((opt) => {
+        const on = filters.nature === opt.value;
+        return (
           <button
             key={opt.value}
-            aria-pressed={filters.nature === opt.value}
+            aria-pressed={on}
             onClick={() => onChange({ ...filters, nature: opt.value, categoryId: "" })}
             className={cn(
-              "min-h-10 flex-1 rounded-xl px-3 text-sm font-medium transition-colors",
-              filters.nature === opt.value
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground"
+              "min-h-11 text-base font-semibold",
+              blue
+                ? cn("rounded-[10px] px-4", on ? "bg-white text-primary" : "bg-white/15 text-white")
+                : cn("-mb-px border-b-4", on ? "border-action" : "border-transparent text-muted-foreground")
             )}
           >
             {opt.label}
           </button>
-        ))}
-      </div>
+        );
+      })}
     </div>
   );
 };

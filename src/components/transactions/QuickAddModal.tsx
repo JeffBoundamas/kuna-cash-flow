@@ -33,9 +33,11 @@ function saveDefaults(data: { categoryId: string; pmId: string; type: "expense" 
 interface QuickAddModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Type demandé par un bouton « Dépense » ou « Revenu » ; sinon, le dernier utilisé. */
+  initialType?: "expense" | "income";
 }
 
-const QuickAddModal = ({ open, onOpenChange }: QuickAddModalProps) => {
+const QuickAddModal = ({ open, onOpenChange, initialType }: QuickAddModalProps) => {
   const defaults = getDefaults();
   const [type, setType] = useState<"expense" | "income">(defaults.type);
   const navigate = useNavigate();
@@ -61,7 +63,7 @@ const QuickAddModal = ({ open, onOpenChange }: QuickAddModalProps) => {
   useEffect(() => {
     if (open) {
       const d = getDefaults();
-      setType(d.type);
+      setType(initialType ?? d.type);
       setPmId(d.pmId);
       setCategoryId(d.categoryId);
       setAmount("");
@@ -71,7 +73,7 @@ const QuickAddModal = ({ open, onOpenChange }: QuickAddModalProps) => {
       setFrequency("monthly");
       setDate(new Date().toISOString().slice(0, 10));
     }
-  }, [open]);
+  }, [open, initialType]);
 
   // Validate stored defaults
   useEffect(() => {

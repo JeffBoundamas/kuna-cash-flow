@@ -4,7 +4,9 @@
 - The brand name and publisher details live only in `src/lib/brand.ts`; UI uses `BRAND_NAME` (`index.html`/manifest are hardcoded and must match it).
 - Public pages (/a-propos, /confidentialite, /conditions) sit outside ProtectedRoute/AppLayout and use `PublicLayout`.
 - `assistant-whatsapp` : notes, annulations et bilans demandés par l'assistant WhatsApp ; l'utilisateur est reconnu par `profiles.phone` et chaque appel est confirmé auprès de l'assistant (`VERIFICATEURS`, liste fermée). Ne pas retirer ce contrôle.
-- Direction artistique « Crème et forêt » : couleurs par rôle dans `src/index.css`. `forest` est réservé au solde et au compte sélectionné, `gold` au seul bouton d'ajout, `sage` aux graphiques ; pas d'autre vert ou or en dur.
+- Habillages au choix (`src/lib/skins.ts`, page /habillage) : « Grand donut » (défaut) et « Bleu et corail ». Chacun redéfinit les mêmes rôles dans `src/index.css` (`hero` = bloc plein, `action` = bouton d'ajout, `income` = entrées, `cat-*` = rubriques) ; aucune couleur en dur dans les écrans. Deux accueils (`HomeDonut`, `HomeBleu`) reçoivent les mêmes données (`HomeProps`).
+- Police : Barlow, titres et montants en Barlow Condensed, fichiers dans `src/assets/fonts` (disponibles hors connexion).
+- Le donut des dépenses reste visible dès l'accueil, dans tous les habillages.
 - Montants à l'écran : composant `Money` ; lignes d'opération : `TransactionRow` ; icônes et teintes des catégories : `src/lib/category-visuals.ts`.
 - Compte d'une opération : `payment_method_id ?? account_id` (`account_id` est l'ancien champ). Dates « AAAA-MM-JJ » : passer par `src/lib/dates.ts`, jamais par `new Date(iso)`.
 - Les transferts internes ne comptent ni en dépense ni en revenu (`withoutTransfers`).

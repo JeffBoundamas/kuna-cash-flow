@@ -79,7 +79,7 @@ const SwipeableRow = ({ children, onDelete, onTap }: SwipeableRowProps) => {
         onTouchEnd={handleTouchEnd}
         onClick={handleClick}
         className={cn(
-          "relative bg-card cursor-pointer",
+          "relative bg-background cursor-pointer",
           !swiping && "transition-transform duration-200"
         )}
         style={{ transform: `translateX(${offset}px)` }}

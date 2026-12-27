@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Target, Settings, Download, CreditCard, CalendarClock, ChevronRight } from "lucide-react";
+import { ChartColumn, Palette, Target, Wallet, Settings, Download, CreditCard, CalendarClock, ChevronRight } from "lucide-react";
 import ExportCSVSheet from "@/components/data/ExportCSVSheet";
 
 const More = () => {
@@ -8,9 +8,12 @@ const More = () => {
   const [showExport, setShowExport] = useState(false);
 
   const items = [
+    { to: "/portfolio", icon: Wallet, label: "Portefeuille", action: () => navigate("/portfolio") },
+    { to: "/report", icon: ChartColumn, label: "Rapport", action: () => navigate("/report") },
     { to: "/fixed-charges", icon: CalendarClock, label: "Charges fixes", action: () => navigate("/fixed-charges") },
     { to: "/payment-methods", icon: CreditCard, label: "Moyens de paiement", action: () => navigate("/payment-methods") },
     { to: "/goals", icon: Target, label: "Objectifs d'épargne", action: () => navigate("/goals") },
+    { to: "/habillage", icon: Palette, label: "Habillage", action: () => navigate("/habillage") },
     { to: "/settings", icon: Settings, label: "Paramètres", action: () => navigate("/settings") },
     { to: "/export", icon: Download, label: "Exporter mes données", action: () => setShowExport(true) },
   ];

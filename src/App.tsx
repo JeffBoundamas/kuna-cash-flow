@@ -25,6 +25,7 @@ import ResetPassword from "@/pages/ResetPassword";
 import NotFound from "./pages/NotFound";
 import NotificationsPage from "@/pages/Notifications";
 import NotificationSettings from "@/pages/NotificationSettings";
+import Skins from "@/pages/Skins";
 import SmsImport from "@/pages/SmsImport";
 import FixedCharges from "@/pages/FixedCharges";
 import About from "@/pages/public/About";
@@ -68,6 +69,7 @@ const App = () => (
                       <Route path="/categories" element={<Categories />} />
                       <Route path="/notifications" element={<NotificationsPage />} />
                       <Route path="/notification-settings" element={<NotificationSettings />} />
+                      <Route path="/habillage" element={<Skins />} />
                       <Route path="/sms-import" element={<SmsImport />} />
                       <Route path="/fixed-charges" element={<FixedCharges />} />
                       <Route path="*" element={<NotFound />} />

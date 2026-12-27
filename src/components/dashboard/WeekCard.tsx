@@ -21,9 +21,9 @@ const WeekCard = ({ week }: { week: WeekSpending }) => {
     comparison(week) ??
     (week.topIndex >= 0 ? `Plus grosse journée : ${DAYS[week.topIndex]}` : "Rien de noté cette semaine.");
   return (
-    <section className="rounded-3xl bg-card p-5 animate-fade-in">
+    <section className="rounded-xl border border-border bg-card p-4">
       <h2 className="text-sm font-medium text-muted-foreground font-sans">Dépenses de la semaine</h2>
-      <p className="mt-0.5 text-2xl font-semibold"><Money amount={week.total} /></p>
+      <p className="mt-0.5 text-3xl"><Money amount={week.total} unit /></p>
       <ul className="mt-5 grid grid-cols-7 gap-2">
         {week.days.map((d, i) => (
           <li key={d.iso} className="flex flex-col items-center gap-2">
@@ -32,7 +32,7 @@ const WeekCard = ({ week }: { week: WeekSpending }) => {
             </span>
             <div className="flex h-24 w-full items-end justify-center" aria-hidden>
               <div
-                className={cn("w-full max-w-[30px] rounded-md", i === week.topIndex ? "bg-primary" : d.amount > 0 ? "bg-sage" : "bg-muted")}
+                className={cn("w-full max-w-[30px] rounded-md", i === week.topIndex ? "bg-primary" : d.amount > 0 ? "bg-chart-soft" : "bg-muted")}
                 style={{ height: d.amount > 0 && !d.isFuture ? `${Math.max(10, (d.amount / max) * 100)}%` : "4px" }}
               />
             </div>

@@ -24,8 +24,8 @@ export default defineConfig(({ mode }) => ({
         name: "Kuna Finance — Gestion de finances personnelles",
         short_name: "Kuna Finance",
         description: "Gérez vos finances personnelles simplement avec Kuna Finance. Suivi des dépenses, budgets, objectifs d'épargne et tontines.",
-        theme_color: "#f6f2ea",
-        background_color: "#f6f2ea",
+        theme_color: "#ffffff",
+        background_color: "#ffffff",
         display: "standalone",
         orientation: "portrait",
         start_url: "/",
@@ -55,6 +55,7 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
+        globPatterns: ["**/*.{js,css,html,woff2}"],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallbackDenylist: [/^\/~oauth/],
         runtimeCaching: [
@@ -74,22 +75,6 @@ export default defineConfig(({ mode }) => ({
               cacheName: "api-cache",
               expiration: { maxAgeSeconds: 60 * 60 * 24 * 7, maxEntries: 50 },
               networkTimeoutSeconds: 5,
-            },
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: "CacheFirst",
-            options: {
-              cacheName: "google-fonts-cache",
-              expiration: { maxAgeSeconds: 60 * 60 * 24 * 365, maxEntries: 10 },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: "CacheFirst",
-            options: {
-              cacheName: "gstatic-fonts-cache",
-              expiration: { maxAgeSeconds: 60 * 60 * 24 * 365, maxEntries: 10 },
             },
           },
         ],

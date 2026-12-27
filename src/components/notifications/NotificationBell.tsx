@@ -9,10 +9,10 @@ const NotificationBell = () => {
   return (
     <button
       onClick={() => navigate("/notifications")}
-      className="relative p-2 rounded-full hover:bg-muted transition-colors"
+      className="relative p-2.5 rounded-full"
       aria-label="Notifications"
     >
-      <Bell className="h-5 w-5 text-foreground" />
+      <Bell className="h-[22px] w-[22px]" />
       {unreadCount > 0 && (
         <span className="absolute -top-0.5 -right-0.5 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
           {unreadCount > 9 ? "9+" : unreadCount}

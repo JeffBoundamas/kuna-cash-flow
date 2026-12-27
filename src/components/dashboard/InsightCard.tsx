@@ -6,7 +6,7 @@ const InsightCard = ({ insight }: { insight: Insight }) => {
   const navigate = useNavigate();
   const body = (
     <>
-      <Lightbulb className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" strokeWidth={1.9} />
+      <Lightbulb className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
       <span className="flex-1 text-left">
         <span className="block text-[15px] leading-snug">{insight.text}</span>
         {insight.action && (
@@ -18,7 +18,7 @@ const InsightCard = ({ insight }: { insight: Insight }) => {
       </span>
     </>
   );
-  const style = "flex w-full items-start gap-3 rounded-3xl bg-secondary p-5 animate-fade-in";
+  const style = "flex w-full items-start gap-3 border-y border-border py-3.5";
   return insight.to ? (
     <button className={style} onClick={() => navigate(insight.to!)}>{body}</button>
   ) : (

@@ -3,22 +3,18 @@ import {
   Receipt, ShoppingBag, ShoppingBasket, Smartphone, Sprout, Ticket, Undo2, Users, UsersRound, Utensils, Wifi, Zap, type LucideIcon,
 } from "lucide-react";
 
-/** Teintes assorties au fond crème, assez foncées pour rester lisibles en icône. */
-export const CATEGORY_COLORS: Record<string, string> = {
-  red: "hsl(8, 65%, 45%)",
-  orange: "hsl(22, 75%, 44%)",
-  amber: "hsl(35, 80%, 38%)",
-  yellow: "hsl(44, 85%, 35%)",
-  green: "hsl(130, 38%, 34%)",
-  emerald: "hsl(160, 58%, 25%)",
-  blue: "hsl(205, 50%, 38%)",
-  indigo: "hsl(232, 36%, 46%)",
-  violet: "hsl(275, 32%, 45%)",
-  rose: "hsl(342, 48%, 45%)",
-  gray: "hsl(160, 7%, 40%)",
-};
+export const CATEGORY_COLOR_NAMES = [
+  "emerald", "red", "blue", "yellow", "rose", "violet", "orange", "green", "amber", "indigo", "gray",
+] as const;
 
-export const categoryColor = (color?: string): string => CATEGORY_COLORS[color ?? ""] ?? CATEGORY_COLORS.gray;
+const known = (color?: string): string => ((CATEGORY_COLOR_NAMES as readonly string[]).includes(color ?? "") ? color! : "gray");
+
+/** Teinte selon l'habillage (`--cat-*` dans `index.css`). */
+export const categoryColor = (color?: string): string => `hsl(var(--cat-${known(color)}))`;
+
+/** Icône lisible sur la teinte : sombre sur les jaunes et le gris, blanche ailleurs. */
+export const onCategoryColor = (color?: string): string =>
+  ["yellow", "amber", "gray"].includes(known(color)) ? "hsl(var(--foreground))" : "#fff";
 
 const ICONS: [RegExp, LucideIcon][] = [
   [/transfert/, ArrowLeftRight],

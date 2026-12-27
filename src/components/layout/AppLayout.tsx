@@ -11,6 +11,9 @@ import NotificationBell from "@/components/notifications/NotificationBell";
 import { useAppBootstrap } from "@/hooks/use-app-bootstrap";
 import { useTransactionsRealtime } from "@/hooks/use-transactions";
 import { useOfflineQueue } from "@/hooks/use-offline-queue";
+import TransferSheet from "@/components/accounts/TransferSheet";
+import { QuickAddContext, type QuickAddKind } from "@/contexts/QuickAddContext";
+import { useSkin } from "@/lib/skins";
 import { BRAND_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +25,14 @@ const PULL_THRESHOLD = 80;
 
 const AppLayout = ({ children }: AppLayoutProps) => {
   const [showQuickAdd, setShowQuickAdd] = useState(false);
+  const [quickAddType, setQuickAddType] = useState<"expense" | "income" | undefined>();
+  const [showTransfer, setShowTransfer] = useState(false);
+  const skin = useSkin();
+  const quickAdd = useCallback((kind?: QuickAddKind) => {
+    if (kind === "transfer") return setShowTransfer(true);
+    setQuickAddType(kind);
+    setShowQuickAdd(true);
+  }, []);
   const location = useLocation();
   useAppBootstrap();
   useOfflineQueue();
@@ -72,10 +83,8 @@ const AppLayout = ({ children }: AppLayoutProps) => {
     setPullDistance(0);
   }, [pullDistance, queryClient]);
 
-  // Hide global FAB on portfolio page (Créances tab has its own FAB)
-  const hideGlobalFab = location.pathname === "/portfolio";
-
   return (
+    <QuickAddContext.Provider value={quickAdd}>
     <div className="min-h-screen bg-background">
       {/* Desktop sidebar */}
       <DesktopSidebar />
@@ -83,12 +92,14 @@ const AppLayout = ({ children }: AppLayoutProps) => {
       {/* Main content wrapper - offset for sidebar on desktop */}
       <div className="lg:pl-60">
         {/* Top notification bar */}
-        <div className="sticky top-0 z-30 flex items-center justify-between lg:justify-end px-4 py-2 bg-background/90 backdrop-blur-sm mx-auto max-w-lg md:max-w-2xl lg:max-w-6xl xl:max-w-7xl">
-          <div className="flex items-center gap-2 lg:hidden">
-            <img src="/logo.png" alt="" className="h-7 w-7" />
-            <span className="font-display text-base font-semibold text-primary">{BRAND_NAME}</span>
+        <div className={cn("sticky top-0 z-30 pt-[env(safe-area-inset-top)]", skin === "bleu" ? "bg-hero text-hero-foreground lg:bg-background lg:text-foreground" : "bg-background")}>
+          <div className="mx-auto flex max-w-lg items-center justify-between px-5 py-1.5 md:max-w-2xl lg:max-w-6xl lg:justify-end xl:max-w-7xl">
+            <div className="flex items-center gap-2 lg:hidden">
+              <img src="/logo.png" alt="" className={cn("h-8 w-8", skin === "bleu" && "rounded-lg bg-white p-0.5")} />
+              <span className="font-display text-xl font-semibold">{BRAND_NAME}</span>
+            </div>
+            <div className="-mr-2.5"><NotificationBell /></div>
           </div>
-          <NotificationBell />
         </div>
 
         <main
@@ -119,23 +130,25 @@ const AppLayout = ({ children }: AppLayoutProps) => {
           {children}
         </main>
 
-        {/* Global FAB */}
-        {!hideGlobalFab && (
+        {/* Bouton d'ajout sur ordinateur ; sur téléphone il est dans la barre du bas */}
+        {location.pathname !== "/portfolio" && (
           <button
-            onClick={() => setShowQuickAdd(true)}
-            className="fixed bottom-20 right-4 lg:bottom-8 lg:right-8 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gold text-forest shadow-lg shadow-forest/25 transition-transform hover:scale-105 active:scale-95"
-            aria-label="Ajout rapide"
+            onClick={() => quickAdd()}
+            className="fixed bottom-8 right-8 z-40 hidden h-14 w-14 place-items-center rounded-full bg-action text-action-foreground transition-transform active:scale-95 lg:grid"
+            aria-label="Noter une opération"
           >
-            <Plus className="h-6 w-6" />
+            <Plus className="h-7 w-7" />
           </button>
         )}
 
-        <QuickAddModal open={showQuickAdd} onOpenChange={setShowQuickAdd} />
+        <QuickAddModal open={showQuickAdd} onOpenChange={setShowQuickAdd} initialType={quickAddType} />
+        <TransferSheet open={showTransfer} onOpenChange={setShowTransfer} />
         <InstallPrompt />
         <PushNotificationBanner />
-        <BottomNav />
+        <BottomNav onAdd={() => quickAdd()} />
       </div>
     </div>
+    </QuickAddContext.Provider>
   );
 };
 

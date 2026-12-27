@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChartColumn, MessageSquare, Search } from "lucide-react";
+import { ChartColumn, MessageSquare, Search, X } from "lucide-react";
 import Money from "@/components/Money";
 import TransactionRow from "@/components/transactions/TransactionRow";
 import { dayLabel } from "@/lib/dates";
@@ -13,16 +13,26 @@ import AddTransactionSheet from "@/components/transactions/AddTransactionSheet";
 import { usePendingSmsCount } from "@/hooks/use-sms-imports";
 import EditTransactionSheet from "@/components/transactions/EditTransactionSheet";
 import SwipeableRow from "@/components/transactions/SwipeableRow";
+import BrandPattern from "@/components/BrandPattern";
 import TransactionFilterBar, { emptyFilters, type TransactionFilters } from "@/components/transactions/TransactionFilterBar";
+import { spendingBreakdown, withoutTransfers } from "@/lib/insights";
+import { categoryColor } from "@/lib/category-visuals";
+import { toIso } from "@/lib/dates";
+import { useSkin } from "@/lib/skins";
 import { toast } from "@/hooks/use-toast";
 import type { Transaction } from "@/lib/types";
 
 /** Compte d'une opération ; `account_id` ne sert plus que pour les anciennes. */
 const accountOf = (t: Transaction): string => t.payment_method_id ?? t.account_id ?? "";
 
+const iconButton = "flex h-11 w-11 items-center justify-center rounded-full";
+
 const Transactions = () => {
   const navigate = useNavigate();
+  const skin = useSkin();
+  const blue = skin === "bleu";
   const [search, setSearch] = useState("");
+  const [searching, setSearching] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
   const [editTx, setEditTx] = useState<Transaction | null>(null);
   const [filters, setFilters] = useState<TransactionFilters>(emptyFilters);
@@ -84,6 +94,15 @@ const Transactions = () => {
     return groups;
   }, [sorted]);
 
+  const currentMonth = toIso(new Date()).slice(0, 7);
+  const monthTxs = useMemo(
+    () => withoutTransfers(transactions, categories).filter((t) => t.date.startsWith(currentMonth)),
+    [transactions, categories, currentMonth]
+  );
+  const slices = useMemo(() => spendingBreakdown(monthTxs, categories, "category"), [monthTxs, categories]);
+  const monthSpent = slices.reduce((sum, x) => sum + x.amount, 0);
+  const monthIncome = monthTxs.reduce((sum, t) => (t.amount > 0 ? sum + t.amount : sum), 0);
+
   const handleDelete = useCallback(async (tx: Transaction) => {
     try {
       await deleteTx.mutateAsync({ id: tx.id });
@@ -96,35 +115,71 @@ const Transactions = () => {
   const isFiltered = !!search || filters.nature !== "all" || !!filters.accountId;
 
   return (
-    <div className="px-4 lg:px-6 pt-2 space-y-4 pb-24 lg:pb-8">
-      <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Mouvements</h1>
-        <div className="-mr-2 flex items-center">
-          <button
-            onClick={() => navigate("/sms-import")}
-            aria-label={pendingSmsCount > 0 ? `Importer des SMS, ${pendingSmsCount} en attente` : "Importer des SMS"}
-            className="relative flex h-11 w-11 items-center justify-center rounded-full text-primary active:bg-muted"
-          >
-            <MessageSquare className="h-5 w-5" />
-            {pendingSmsCount > 0 && (
-              <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
-                {pendingSmsCount}
-              </span>
-            )}
-          </button>
-          <button
-            onClick={() => navigate("/report")}
-            aria-label="Rapports"
-            className="flex h-11 w-11 items-center justify-center rounded-full text-primary active:bg-muted"
-          >
-            <ChartColumn className="h-5 w-5" />
-          </button>
-        </div>
-      </header>
+    <div className="pb-24 lg:mx-auto lg:max-w-2xl lg:pb-8">
+      <div className={cn("relative overflow-hidden px-5 pt-1", blue && "bg-hero pb-5 text-hero-foreground md:mx-5 md:rounded-xl")}>
+        {blue && <BrandPattern className="absolute inset-y-0 right-0 opacity-[0.16]" />}
+        <header className="relative flex items-center justify-between">
+          <h1 className="text-[2.1rem] font-semibold leading-tight">Mouvements</h1>
+          <div className="-mr-2.5 flex items-center">
+            <button
+              onClick={() => { if (searching) setSearch(""); setSearching(!searching); }}
+              aria-label={searching ? "Fermer la recherche" : "Rechercher"}
+              aria-expanded={searching}
+              className={iconButton}
+            >
+              {searching ? <X className="h-[22px] w-[22px]" /> : <Search className="h-[22px] w-[22px]" />}
+            </button>
+            <button
+              onClick={() => navigate("/sms-import")}
+              aria-label={pendingSmsCount > 0 ? `Importer des SMS, ${pendingSmsCount} en attente` : "Importer des SMS"}
+              className={cn(iconButton, "relative")}
+            >
+              <MessageSquare className="h-[22px] w-[22px]" />
+              {pendingSmsCount > 0 && (
+                <span className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-bold text-destructive-foreground">
+                  {pendingSmsCount}
+                </span>
+              )}
+            </button>
+            <button onClick={() => navigate("/report")} aria-label="Rapport" className={iconButton}>
+              <ChartColumn className="h-[22px] w-[22px]" />
+            </button>
+          </div>
+        </header>
 
+        {searching && (
+          <input
+            type="search"
+            autoFocus
+            aria-label="Rechercher un mouvement"
+            placeholder="Libellé, montant, rubrique"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="relative mt-2 w-full rounded-lg border border-input bg-background px-4 py-3 text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          />
+        )}
+
+        {!blue && slices.length > 0 && (
+          <div className="mt-2">
+            <div className="flex h-5 gap-0.5" aria-hidden>
+              {slices.map((x) => <div key={x.key} style={{ flex: x.amount, backgroundColor: categoryColor(x.color) }} />)}
+            </div>
+            <p className="mt-2 flex flex-wrap justify-between gap-x-3 text-[15px]">
+              <span>Ce mois-ci</span>
+              <span>
+                <Money amount={monthSpent} className="font-sans" /> dépensés, <Money amount={monthIncome} className="font-sans text-income" /> reçus
+              </span>
+            </p>
+          </div>
+        )}
+
+        <div className="relative mt-3"><TransactionFilterBar filters={filters} onChange={setFilters} /></div>
+      </div>
+
+      <div className="px-5 pt-4">
       {/* Comptes : toucher pour n'afficher que ses mouvements */}
       {activeAccounts.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
+        <div className="-mx-5 mb-5 flex gap-2 overflow-x-auto px-5 scrollbar-hide">
           {activeAccounts.map((acc) => {
             const selected = filters.accountId === acc.id;
             return (
@@ -132,49 +187,29 @@ const Transactions = () => {
                 key={acc.id}
                 aria-pressed={selected}
                 onClick={() => setFilters({ ...filters, accountId: selected ? "" : acc.id })}
-                className={cn(
-                  "min-w-[132px] flex-shrink-0 rounded-2xl px-4 py-3 text-left transition-colors",
-                  selected ? "bg-forest text-forest-foreground" : "bg-card"
-                )}
+                className={cn("min-w-[112px] flex-shrink-0 rounded-lg px-3 py-2 text-left", selected ? "bg-hero text-hero-foreground" : "bg-secondary")}
               >
-                <span className={cn("block truncate text-xs", selected ? "opacity-75" : "text-muted-foreground")}>{acc.name}</span>
-                <Money
-                  amount={acc.currentBalance}
-                  className={cn("text-[15px] font-semibold", !selected && acc.currentBalance < 0 && "text-destructive")}
-                />
+                <span className="block truncate text-[13px]">{acc.name}</span>
+                <Money amount={acc.currentBalance} className={cn("text-lg leading-tight", !selected && acc.currentBalance < 0 && "text-destructive")} />
               </button>
             );
           })}
         </div>
       )}
 
-      <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-        <input
-          type="search"
-          aria-label="Rechercher un mouvement"
-          placeholder="Libellé, montant, catégorie"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full rounded-2xl border border-input bg-card py-3 pl-12 pr-4 text-base placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-        />
-      </div>
-
-      <TransactionFilterBar filters={filters} onChange={setFilters} />
-
       {isLoading ? (
         <div className="space-y-3">
-          {[1, 2, 3].map((i) => <Skeleton key={i} className="h-32 w-full rounded-3xl" />)}
+          {[1, 2, 3].map((i) => <Skeleton key={i} className="h-14 w-full rounded-lg" />)}
         </div>
       ) : sorted.length === 0 ? (
-        <div className="rounded-3xl bg-card p-6 text-center">
+        <div className="py-8 text-center">
           <p className="text-[15px]">
             {transactions.length === 0 ? "Aucun mouvement pour l'instant." : "Aucun mouvement ne correspond."}
           </p>
           {transactions.length === 0 ? (
             <button onClick={() => setShowAdd(true)} className="mt-2 min-h-11 text-sm font-semibold text-primary">Noter une dépense</button>
           ) : (
-            <button onClick={() => { setSearch(""); setFilters(emptyFilters); }} className="mt-2 min-h-11 text-sm font-semibold text-primary">
+            <button onClick={() => { setSearch(""); setSearching(false); setFilters(emptyFilters); }} className="mt-2 min-h-11 text-sm font-semibold text-primary">
               Tout afficher
             </button>
           )}
@@ -191,11 +226,11 @@ const Transactions = () => {
             const spent = expenses.reduce((s, t) => s + t.amount, 0);
             return (
               <section key={date}>
-                <div className="mb-2 flex items-baseline justify-between px-1">
-                  <h2 className="text-sm font-semibold font-sans">{dayLabel(date)}</h2>
-                  {expenses.length > 1 && <Money amount={spent} className="text-sm text-muted-foreground" />}
+                <div className="flex items-baseline justify-between border-b border-border pb-1.5">
+                  <h2 className="text-[1.3rem] font-semibold text-primary">{dayLabel(date)}</h2>
+                  {expenses.length > 1 && <Money amount={spent} className="font-sans font-medium text-muted-foreground" />}
                 </div>
-                <div className="divide-y divide-border/70 overflow-hidden rounded-3xl bg-card">
+                <div className="divide-y divide-border">
                   {txs.map((tx) => (
                     <SwipeableRow key={tx.id} onDelete={() => handleDelete(tx)} onTap={() => setEditTx(tx)}>
                       <TransactionRow tx={tx} category={catMap.get(tx.category_id)} detail={accMap.get(accountOf(tx))?.name} />
@@ -207,6 +242,7 @@ const Transactions = () => {
           })}
         </div>
       )}
+      </div>
 
       <AddTransactionSheet open={showAdd} onOpenChange={setShowAdd} />
       <EditTransactionSheet

@@ -1,5 +1,6 @@
 import type { Category, Transaction } from "@/lib/types";
 import { formatXAF } from "@/lib/currency";
+import { CATEGORY_COLOR_NAMES } from "@/lib/category-visuals";
 import { addDays, fromIso, toIso } from "@/lib/dates";
 
 /** Un transfert entre ses propres comptes n'est ni une dépense ni un revenu. */
@@ -86,4 +87,68 @@ export const pickInsight = (input: {
     if (name && share >= 40) return { text: `${name} représente ${share} % de vos dépenses du mois.`, to: "/report", action: "Voir le rapport" };
   }
   return null;
+};
+
+export type BreakdownMode = "category" | "family";
+
+export interface Slice {
+  key: string;
+  name: string;
+  /** Nom de teinte (`red`, `blue`…) à passer à `categoryColor`. */
+  color: string;
+  amount: number;
+  /** Pourcentage entier ; la somme fait 100. */
+  share: number;
+}
+
+const FAMILIES: Record<string, { name: string; color: string }> = {
+  Essential: { name: "Essentiel", color: "emerald" },
+  Desire: { name: "Désir", color: "amber" },
+  Savings: { name: "Épargne", color: "blue" },
+};
+
+const MAX_SLICES = 6;
+
+/** Dépenses regroupées par rubrique ou par famille, la plus grosse d'abord ; au-delà de six, le reste devient « Autres ». */
+export const spendingBreakdown = (transactions: Transaction[], categories: Category[], mode: BreakdownMode): Slice[] => {
+  const catMap = new Map(categories.map((c) => [c.id, c]));
+  const groups = new Map<string, Omit<Slice, "share">>();
+  transactions.forEach((t) => {
+    if (t.amount >= 0) return;
+    const cat = catMap.get(t.category_id);
+    const family = cat && FAMILIES[cat.nature];
+    const [key, name, color] =
+      mode === "family"
+        ? [cat?.nature ?? "none", family?.name ?? "Sans famille", family?.color ?? "gray"]
+        : [cat?.id ?? "none", cat?.name ?? "Sans rubrique", cat?.color ?? "gray"];
+    const g = groups.get(key) ?? { key, name, color, amount: 0 };
+    g.amount -= t.amount;
+    groups.set(key, g);
+  });
+
+  const sorted = [...groups.values()].sort((a, b) => b.amount - a.amount);
+  const kept = sorted.length > MAX_SLICES ? sorted.slice(0, MAX_SLICES - 1) : sorted;
+  const rest = sorted.slice(kept.length).reduce((s, g) => s + g.amount, 0);
+
+  // Deux rubriques de même teinte seraient illisibles côte à côte : la plus petite prend une teinte libre.
+  const used = new Set<string>(rest > 0 ? ["gray"] : []);
+  const slices = kept.map((g) => {
+    const color = used.has(g.color)
+      ? CATEGORY_COLOR_NAMES.find((c) => !used.has(c) && !kept.some((k) => k.color === c)) ?? g.color
+      : g.color;
+    used.add(color);
+    return { ...g, color, share: 0 };
+  });
+  if (rest > 0) slices.push({ key: "others", name: "Autres", color: "gray", amount: rest, share: 0 });
+
+  const total = slices.reduce((s, g) => s + g.amount, 0);
+  const exact = slices.map((g) => (g.amount / total) * 100);
+  slices.forEach((g, i) => (g.share = Math.floor(exact[i])));
+  const missing = 100 - slices.reduce((s, g) => s + g.share, 0);
+  exact
+    .map((e, i) => [e - Math.floor(e), i])
+    .sort((a, b) => b[0] - a[0])
+    .slice(0, total > 0 ? missing : 0)
+    .forEach(([, i]) => slices[i].share++);
+  return slices;
 };
