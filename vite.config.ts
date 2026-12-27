@@ -24,7 +24,7 @@ export default defineConfig(({ mode }) => ({
         name: "Kuna Finance — Gestion de finances personnelles",
         short_name: "Kuna Finance",
         description: "Gérez vos finances personnelles simplement avec Kuna Finance. Suivi des dépenses, budgets, objectifs d'épargne et tontines.",
-        theme_color: "#ffffff",
+        theme_color: "#0b6b43",
         background_color: "#ffffff",
         display: "standalone",
         orientation: "portrait",

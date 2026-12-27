@@ -266,15 +266,16 @@ Deno.serve(async (req) => {
         }
         if ((data?.length ?? 0) < 1000) break;
       }
-      const [{ data: dettes, error: eDettes }, { data: profil }] = await Promise.all([
+      const [{ data: dettes, error: eDettes }, { data: profil }, { data: compteAuth }] = await Promise.all([
         db.from("obligations").select("type, person_name, description, remaining_amount, due_date").eq("user_id", userId)
           .in("status", ["active", "partially_paid"]).order("due_date", { ascending: true, nullsFirst: false }).limit(200),
         db.from("profiles").select("full_name").eq("user_id", userId).maybeSingle(),
+        db.auth.admin.getUserById(userId),
       ]);
       if (eDettes) throw eDettes;
       const liste = (type: string) => (dettes ?? []).filter((d) => d.type === type)
         .map((d) => ({ person: d.person_name, detail: d.description ?? "", amount: Number(d.remaining_amount), due: d.due_date }));
-      return json({ owner: profil?.full_name || undefined, balance, operations, toPay: liste("engagement"), toReceive: liste("creance") });
+      return json({ theme: compteAuth?.user?.user_metadata?.habillage, owner: profil?.full_name || undefined, balance, operations, toPay: liste("engagement"), toReceive: liste("creance") });
     }
 
     // consulter

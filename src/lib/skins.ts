@@ -2,8 +2,8 @@ import { useSyncExternalStore } from "react";
 
 /** Habillages au choix : couleurs dans `index.css` (`data-habillage`), disposition de l'accueil selon `id`. */
 export const SKINS = [
-  { id: "donut", name: "Grand donut", description: "Vert et or. L'accueil s'ouvre sur vos dépenses.", themeColor: "#ffffff" },
-  { id: "bleu", name: "Bleu et corail", description: "L'accueil s'ouvre sur votre solde.", themeColor: "#1b2a6b" },
+  { id: "donut", name: "Grand donut", description: "Vert et or, avec vos dépenses en grand.", themeColor: "#0b6b43" },
+  { id: "bleu", name: "Bleu et corail", description: "Bleu, avec un donut plus compact.", themeColor: "#1b2a6b" },
 ] as const;
 
 export type SkinId = (typeof SKINS)[number]["id"];
@@ -45,6 +45,11 @@ export const setSkin = (id: SkinId) => {
   paint();
   listeners.forEach((l) => l());
 };
+
+/** Choix fait sur cet appareil et pas encore enregistré dans le compte (hors connexion, par exemple). */
+export const PENDING_KEY = "kuna_habillage_a_envoyer";
+
+export const isSkin = (id: unknown): id is SkinId => SKINS.some((s) => s.id === id);
 
 export const useSkin = (): SkinId =>
   useSyncExternalStore(

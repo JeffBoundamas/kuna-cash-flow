@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import Money from "@/components/Money";
+import Teeth from "@/components/Teeth";
+import { HeroFigures, QuickActions } from "@/components/dashboard/HomeHero";
 import BreakdownToggle from "@/components/dashboard/BreakdownToggle";
 import MonthPicker from "@/components/dashboard/MonthPicker";
 import SpendingDonut from "@/components/dashboard/SpendingDonut";
@@ -8,7 +9,7 @@ import { accountIcon, fitted, type HomeProps } from "@/components/dashboard/home
 import { categoryColor } from "@/lib/category-visuals";
 import { cn } from "@/lib/utils";
 
-/** Accueil « Grand donut » : ce qu'on a, ce qui est entré et sorti, puis où part l'argent. */
+/** Accueil « Grand donut » : le solde et les gestes courants, puis la question de Kuna et sa réponse en grand. */
 const HomeDonut = (p: HomeProps) => {
   const [selected, setSelected] = useState<string | null>(null);
   const slice = p.slices.find((s) => s.key === selected);
@@ -18,25 +19,14 @@ const HomeDonut = (p: HomeProps) => {
 
   return (
     <>
-      <section className="px-5 text-center" aria-label="Solde total">
-        <p className="text-[15px] text-muted-foreground">J'ai en tout</p>
-        <Money amount={p.totalBalance} unit className={cn("block text-[2.7rem] leading-[1.05]", p.totalBalance < 0 && "text-destructive")} />
+      <section className="bg-hero px-5 pb-2 text-hero-foreground md:mx-5 md:rounded-t-xl" aria-label="Solde">
+        <HeroFigures {...p} />
       </section>
+      <div className="md:mx-5"><Teeth /></div>
+      <div className="px-5 pt-4"><QuickActions onOpenReport={p.onOpenReport} /></div>
 
-      <section className="px-5 pt-2" aria-label="Entrées et dépenses du mois">
-        <div className="-mb-1 grid grid-cols-2 divide-x divide-border border-y border-border">
-          {([["income", "Reçu", p.income, ArrowDownLeft, "text-income"], ["expense", "Dépensé", p.spent, ArrowUpRight, "text-destructive"]] as const).map(
-            ([nature, label, amount, Icon, color]) => (
-              <button key={nature} onClick={() => p.onOpenMovements(nature)} className="flex min-h-[58px] flex-col items-center justify-center">
-                <span className="flex items-center gap-1 text-sm">
-                  <Icon className={cn("h-4 w-4", color)} strokeWidth={2.5} />
-                  {label}
-                </span>
-                <Money amount={nature === "income" ? amount : -amount} signed className={cn("text-[1.35rem] leading-tight", color)} />
-              </button>
-            )
-          )}
-        </div>
+      <section className="px-5 pt-2" aria-label="Dépenses du mois">
+        <h2 className="pt-4 text-center text-[1.75rem] font-semibold leading-tight text-primary">Où est passé l'argent ?</h2>
         <MonthPicker month={p.month} max={p.currentMonth} onChange={p.onMonthChange} />
         <div className="mt-1">
           <SpendingDonut slices={p.slices} size={326} thickness={56} selected={slice?.key ?? null} onSelect={setSelected} icons>
@@ -69,32 +59,25 @@ const HomeDonut = (p: HomeProps) => {
         )}
       </section>
 
-      <section className="mt-5 bg-hero text-hero-foreground md:mx-5 md:overflow-hidden md:rounded-xl" aria-label="Mes comptes">
-        <svg className="block h-3.5 w-full bg-action" aria-hidden>
-          <defs>
-            <pattern id="kuna-dents" width="20" height="14" patternUnits="userSpaceOnUse">
-              <path d="M0 14L10 0L20 14Z" fill="hsl(var(--hero))" />
-            </pattern>
-          </defs>
-          <rect width="100%" height="14" fill="url(#kuna-dents)" />
-        </svg>
-        <div className="px-5 pb-4 pt-3">
-          <h2 className="pb-1 text-2xl font-semibold">Mes comptes</h2>
-          <ul>
-            {p.accounts.map((a) => {
-              const Icon = accountIcon(a.method_type);
-              return (
-                <li key={a.id} className="border-t border-hero-foreground/20">
-                  <button onClick={p.onOpenAccounts} className="flex min-h-11 w-full items-center gap-3 text-left text-base">
-                    <Icon className="h-[18px] w-[18px] text-action" />
-                    <span className="min-w-0 flex-1 truncate">{a.name}</span>
-                    <Money amount={a.currentBalance} className={cn("text-lg", a.currentBalance < 0 && "text-hero-negative")} />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+      <section className="mt-6 px-5" aria-labelledby="mes-comptes">
+        <div className="flex items-center justify-between">
+          <h2 id="mes-comptes" className="text-2xl font-semibold text-primary">Mes comptes</h2>
+          <button onClick={p.onOpenAccounts} className="-mr-2 min-h-11 px-2 font-semibold text-primary">Tout voir</button>
         </div>
+        <ul className="divide-y divide-border">
+          {p.accounts.map((a) => {
+            const Icon = accountIcon(a.method_type);
+            return (
+              <li key={a.id}>
+                <button onClick={p.onOpenAccounts} className="flex min-h-12 w-full items-center gap-3 text-left text-base">
+                  <Icon className="h-5 w-5 text-primary" />
+                  <span className="min-w-0 flex-1 truncate">{a.name}</span>
+                  <Money amount={a.currentBalance} className={cn("text-lg", a.currentBalance < 0 && "text-destructive")} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </section>
     </>
   );

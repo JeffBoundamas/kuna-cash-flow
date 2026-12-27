@@ -1,66 +1,33 @@
 import { useState } from "react";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChartColumn, Minus, Plus } from "lucide-react";
 import BrandPattern from "@/components/BrandPattern";
 import Money from "@/components/Money";
 import BreakdownToggle from "@/components/dashboard/BreakdownToggle";
 import MonthPicker from "@/components/dashboard/MonthPicker";
 import SpendingDonut from "@/components/dashboard/SpendingDonut";
 import { accountIcon, fitted, type HomeProps } from "@/components/dashboard/home";
-import { useQuickAdd } from "@/contexts/QuickAddContext";
+import { HeroFigures, QuickActions } from "@/components/dashboard/HomeHero";
 import { categoryColor } from "@/lib/category-visuals";
 import { cn } from "@/lib/utils";
 
 /** Accueil « Bleu et corail » : le solde et les gestes courants d'abord, puis la répartition. */
 const HomeBleu = (p: HomeProps) => {
-  const quickAdd = useQuickAdd();
   const [selected, setSelected] = useState<string | null>(null);
   const slice = p.slices.find((s) => s.key === selected);
   const shown = slice?.amount ?? p.spent;
 
-  const actions = [
-    { label: "Dépense", icon: Minus, onClick: () => quickAdd("expense"), strong: true },
-    { label: "Revenu", icon: Plus, onClick: () => quickAdd("income") },
-    { label: "Transfert", icon: ArrowLeftRight, onClick: () => quickAdd("transfer") },
-    { label: "Rapport", icon: ChartColumn, onClick: p.onOpenReport },
-  ];
 
   return (
     <>
       <section className="relative overflow-hidden bg-hero px-5 pb-11 pt-2 text-hero-foreground md:mx-5 md:rounded-xl" aria-label="Solde">
         <BrandPattern className="absolute inset-y-0 right-0 opacity-[0.16]" />
-        <div className="relative">
-          {p.firstName && <p className="text-[17px] font-semibold">Bonjour {p.firstName}</p>}
-          <p className="mt-3 text-[15px] opacity-85">Solde total</p>
-          <Money amount={p.totalBalance} unit className="block text-[3.3rem] leading-[1.05]" />
-          <p className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-[15px]">
-            <span className="flex items-center gap-1.5">
-              <ArrowDownLeft className="h-4 w-4" strokeWidth={2.5} />
-              <Money amount={p.income} className="font-sans" /> reçus
-            </span>
-            <span className="flex items-center gap-1.5">
-              <ArrowUpRight className="h-4 w-4" strokeWidth={2.5} />
-              <Money amount={p.spent} className="font-sans" /> dépensés
-            </span>
-          </p>
-        </div>
+        <HeroFigures {...p} />
       </section>
 
       <div className="relative -mt-6 rounded-t-[22px] bg-background px-5 pt-4 md:mt-4">
-        <ul className="grid grid-cols-4">
-          {actions.map(({ label, icon: Icon, onClick, strong }) => (
-            <li key={label}>
-              <button onClick={onClick} className="mx-auto flex w-full flex-col items-center gap-1.5 text-sm font-medium">
-                <span className={cn("grid h-[54px] w-[54px] place-items-center rounded-2xl", strong ? "bg-action text-action-foreground" : "bg-secondary text-primary")}>
-                  <Icon className="h-6 w-6" />
-                </span>
-                {label}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <QuickActions onOpenReport={p.onOpenReport} />
 
         <section className="mt-6" aria-labelledby="ou-part">
-          <h2 id="ou-part" className="text-2xl font-semibold text-primary">Où part l'argent</h2>
+          <h2 id="ou-part" className="text-[1.75rem] font-semibold leading-tight text-primary">Où est passé l'argent ?</h2>
           <div className="-mx-3"><MonthPicker month={p.month} max={p.currentMonth} onChange={p.onMonthChange} /></div>
           <BreakdownToggle mode={p.mode} onChange={p.onModeChange} />
           <div className="mt-4 flex items-center gap-4">

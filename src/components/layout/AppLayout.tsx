@@ -13,7 +13,7 @@ import { useTransactionsRealtime } from "@/hooks/use-transactions";
 import { useOfflineQueue } from "@/hooks/use-offline-queue";
 import TransferSheet from "@/components/accounts/TransferSheet";
 import { QuickAddContext, type QuickAddKind } from "@/contexts/QuickAddContext";
-import { useSkin } from "@/lib/skins";
+import { useSkinSync } from "@/hooks/use-skin-sync";
 import { BRAND_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
@@ -27,13 +27,13 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   const [showQuickAdd, setShowQuickAdd] = useState(false);
   const [quickAddType, setQuickAddType] = useState<"expense" | "income" | undefined>();
   const [showTransfer, setShowTransfer] = useState(false);
-  const skin = useSkin();
   const quickAdd = useCallback((kind?: QuickAddKind) => {
     if (kind === "transfer") return setShowTransfer(true);
     setQuickAddType(kind);
     setShowQuickAdd(true);
   }, []);
   const location = useLocation();
+  useSkinSync();
   useAppBootstrap();
   useOfflineQueue();
   useTransactionsRealtime();
@@ -92,10 +92,10 @@ const AppLayout = ({ children }: AppLayoutProps) => {
       {/* Main content wrapper - offset for sidebar on desktop */}
       <div className="lg:pl-60">
         {/* Top notification bar */}
-        <div className={cn("sticky top-0 z-30 pt-[env(safe-area-inset-top)]", skin === "bleu" ? "bg-hero text-hero-foreground lg:bg-background lg:text-foreground" : "bg-background")}>
+        <div className={"sticky top-0 z-30 bg-hero pt-[env(safe-area-inset-top)] text-hero-foreground lg:bg-background lg:text-foreground"}>
           <div className="mx-auto flex max-w-lg items-center justify-between px-5 py-1.5 md:max-w-2xl lg:max-w-6xl lg:justify-end xl:max-w-7xl">
             <div className="flex items-center gap-2 lg:hidden">
-              <img src="/logo.png" alt="" className={cn("h-8 w-8", skin === "bleu" && "rounded-lg bg-white p-0.5")} />
+              <img src="/logo.png" alt="" className="h-8 w-8 rounded-lg bg-white p-0.5" />
               <span className="font-display text-xl font-semibold">{BRAND_NAME}</span>
             </div>
             <div className="-mr-2.5"><NotificationBell /></div>

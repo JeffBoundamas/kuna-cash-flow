@@ -19,7 +19,10 @@ export interface ReportDebt {
   amount: number;
   due: string | null;
 }
+/** Habillage choisi par l'utilisateur ; mêmes identifiants que `src/lib/skins.ts`. */
+export type ReportTheme = "donut" | "bleu";
 export interface ReportData {
+  theme: ReportTheme;
   /** « Décembre 2026 », « 21 au 27 décembre 2026 » */
   period: string;
   owner?: string | undefined;
@@ -37,6 +40,7 @@ export interface ReportData {
 }
 /** Données de départ, les mêmes dans l'application et chez l'assistant WhatsApp ; transferts internes exclus. */
 export interface ReportSource {
+  theme?: string | null | undefined;
   owner?: string | undefined;
   balance: number;
   operations: (ReportOperation & { color?: string | undefined })[];
@@ -44,9 +48,15 @@ export interface ReportSource {
   toReceive: ReportDebt[];
 }
 /** Teintes des rubriques de l'application (`--cat-*`). */
-const COLORS: Record<string, string> = {
-  red: "#D73B30", orange: "#E8562A", amber: "#F59A1E", yellow: "#FFC21A", green: "#66A02C", emerald: "#0B6B43",
-  blue: "#2D4BB8", indigo: "#6B5CD6", violet: "#8E43AD", rose: "#C23B78", gray: "#7C9284",
+const COLORS: Record<ReportTheme, Record<string, string>> = {
+  donut: {
+    red: "#D73B30", orange: "#E8562A", amber: "#F59A1E", yellow: "#FFC21A", green: "#66A02C", emerald: "#0B6B43",
+    blue: "#2D4BB8", indigo: "#6B5CD6", violet: "#8E43AD", rose: "#C23B78", gray: "#7C9284",
+  },
+  bleu: {
+    red: "#E8392A", orange: "#F0783A", amber: "#F5A524", yellow: "#FACC47", green: "#7BB342", emerald: "#20A282",
+    blue: "#4D74E1", indigo: "#1B2A6B", violet: "#7B4EB6", rose: "#D25380", gray: "#A7B0CE",
+  },
 };
 const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 
@@ -64,11 +74,12 @@ export function periodLabel(from: string, to: string): string {
 
 /** Totaux et regroupements du rapport : le seul endroit où ils sont calculés. */
 export function composeReport(source: ReportSource, period: string, generatedAt: string): ReportData {
+  const theme: ReportTheme = source.theme === "bleu" ? "bleu" : "donut";
   const group = (key: "category" | "account"): ReportLine[] => {
     const m = new Map<string, ReportLine>();
     for (const o of source.operations) {
       if (o.amount >= 0) continue;
-      const l = m.get(o[key]) ?? { name: o[key], amount: 0, color: key === "category" ? COLORS[o.color ?? ""] : undefined };
+      const l = m.get(o[key]) ?? { name: o[key], amount: 0, color: key === "category" ? COLORS[theme][o.color ?? ""] : undefined };
       l.amount -= o.amount;
       m.set(o[key], l);
     }
@@ -77,6 +88,7 @@ export function composeReport(source: ReportSource, period: string, generatedAt:
   const { operations, ...rest } = source;
   return {
     ...rest,
+    theme,
     period,
     generatedAt,
     income: operations.reduce((s, o) => (o.amount > 0 ? s + o.amount : s), 0),

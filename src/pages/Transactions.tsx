@@ -14,6 +14,7 @@ import { usePendingSmsCount } from "@/hooks/use-sms-imports";
 import EditTransactionSheet from "@/components/transactions/EditTransactionSheet";
 import SwipeableRow from "@/components/transactions/SwipeableRow";
 import BrandPattern from "@/components/BrandPattern";
+import Teeth from "@/components/Teeth";
 import TransactionFilterBar, { emptyFilters, type TransactionFilters } from "@/components/transactions/TransactionFilterBar";
 import { spendingBreakdown, withoutTransfers } from "@/lib/insights";
 import { categoryColor } from "@/lib/category-visuals";
@@ -120,7 +121,7 @@ const Transactions = () => {
 
   return (
     <div className="pb-24 lg:mx-auto lg:max-w-2xl lg:pb-8">
-      <div className={cn("relative overflow-hidden px-5 pt-1", blue && "bg-hero pb-5 text-hero-foreground md:mx-5 md:rounded-xl")}>
+      <div className={cn("relative overflow-hidden bg-hero px-5 pt-1 text-hero-foreground md:mx-5 md:rounded-t-xl", blue ? "pb-5" : "pb-4")}>
         {blue && <BrandPattern className="absolute inset-y-0 right-0 opacity-[0.16]" />}
         <header className="relative flex items-center justify-between">
           <h1 className="text-[2.1rem] font-semibold leading-tight">Mouvements</h1>
@@ -163,8 +164,14 @@ const Transactions = () => {
           />
         )}
 
-        {!blue && slices.length > 0 && (
-          <div className="mt-2">
+        <div className="relative mt-3"><TransactionFilterBar filters={filters} onChange={setFilters} /></div>
+      </div>
+
+      {!blue && <div className="md:mx-5"><Teeth /></div>}
+
+      <div className="px-5 pt-4">
+        {slices.length > 0 && (
+          <div className="mb-4">
             <div className="flex h-5 gap-0.5" aria-hidden>
               {slices.map((x) => <div key={x.key} style={{ flex: x.amount, backgroundColor: categoryColor(x.color) }} />)}
             </div>
@@ -177,10 +184,6 @@ const Transactions = () => {
           </div>
         )}
 
-        <div className="relative mt-3"><TransactionFilterBar filters={filters} onChange={setFilters} /></div>
-      </div>
-
-      <div className="px-5 pt-4">
       {/* Comptes : toucher pour n'afficher que ses mouvements */}
       {activeAccounts.length > 0 && (
         <div className="-mx-5 mb-5 flex gap-2 overflow-x-auto px-5 scrollbar-hide">

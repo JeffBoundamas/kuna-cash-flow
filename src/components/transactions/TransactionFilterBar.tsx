@@ -1,5 +1,4 @@
 import { cn } from "@/lib/utils";
-import { useSkin } from "@/lib/skins";
 
 export type NatureFilter = "all" | "income" | "expense";
 
@@ -31,9 +30,8 @@ const natureOptions: { value: NatureFilter; label: string }[] = [
 ];
 
 const TransactionFilterBar = ({ filters, onChange }: TransactionFilterBarProps) => {
-  const blue = useSkin() === "bleu";
   return (
-    <div className={cn("flex", blue ? "gap-2" : "gap-6 border-b border-border")} role="group" aria-label="Type de mouvement">
+    <div className={"flex gap-2"} role="group" aria-label="Type de mouvement">
       {natureOptions.map((opt) => {
         const on = filters.nature === opt.value;
         return (
@@ -41,12 +39,7 @@ const TransactionFilterBar = ({ filters, onChange }: TransactionFilterBarProps) 
             key={opt.value}
             aria-pressed={on}
             onClick={() => onChange({ ...filters, nature: opt.value, categoryId: "" })}
-            className={cn(
-              "min-h-11 text-base font-semibold",
-              blue
-                ? cn("rounded-[10px] px-4", on ? "bg-white text-primary" : "bg-white/15 text-white")
-                : cn("-mb-px border-b-4", on ? "border-action" : "border-transparent text-muted-foreground")
-            )}
+            className={cn("min-h-11 rounded-[10px] px-4 text-base font-semibold", on ? "bg-white text-primary" : "bg-white/15 text-white")}
           >
             {opt.label}
           </button>

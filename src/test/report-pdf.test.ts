@@ -14,7 +14,7 @@ const assets = {
 };
 const NAMES = ["Alimentation", "Charge Familiale", "Transport", "Électricité", "Santé", "Loisirs", "Éducation et fournitures scolaires de la rentrée", "Restaurant", "Divers", "Logement"];
 const ACCOUNTS = ["Espèces", "BGFIBank", "Airtel Money", "Moov Money"];
-const make = (n: number, cats: number): ReportData => {
+const make = (n: number, cats: number, theme: ReportData["theme"] = "donut"): ReportData => {
   const operations = Array.from({ length: n }, (_, i) => ({
     date: `2026-12-${String(28 - (i % 28)).padStart(2, "0")}`,
     label: i % 7 === 0 ? "Très long libellé d'opération 🎉 qui dépasse largement la colonne prévue" : `Marché Mont-Bouët nº ${i}`,
@@ -27,7 +27,7 @@ const make = (n: number, cats: number): ReportData => {
   };
   const spent = operations.reduce((s, o) => (o.amount < 0 ? s - o.amount : s), 0);
   return {
-    period: "Décembre 2026", owner: "Jeff", generatedAt: "27/12/2026 à 17:10", income: operations.reduce((s, o) => (o.amount > 0 ? s + o.amount : s), 0),
+    theme, period: "Décembre 2026", owner: "Jeff", generatedAt: "27/12/2026 à 17:10", income: operations.reduce((s, o) => (o.amount > 0 ? s + o.amount : s), 0),
     spent, balance: 1026490, categories: sum("category"), accounts: sum("account"), operations,
     toPay: n ? [{ person: "Paul", detail: "Avance de matériel", amount: 50000, due: "2027-01-05" }] : [], toReceive: [],
   };
@@ -47,9 +47,9 @@ describe("rapport PDF", () => {
     expect(d.categories.map((c) => c.name)).toEqual(["B", "A"]);
     expect(d.operations.map((o) => o.date)).toEqual(["2026-12-05", "2026-12-03", "2026-12-01"]);
   });
-  for (const [name, n, cats, min] of [["vide", 0, 1, 1], ["une-rubrique", 3, 1, 1], ["mois", 24, 6, 2], ["charge", 130, 10, 4]] as const) {
+  for (const [name, n, cats, min, theme] of [["vide", 0, 1, 1, "donut"], ["une-rubrique", 3, 1, 1, "bleu"], ["mois", 24, 6, 2, "donut"], ["mois-bleu", 24, 6, 2, "bleu"], ["charge", 130, 10, 4, "bleu"]] as const) {
     it(name, async () => {
-      const bytes = await buildReportPdf(make(n, cats), assets);
+      const bytes = await buildReportPdf(make(n, cats, theme), assets);
       if (process.env.SORTIE) writeFileSync(`${process.env.SORTIE}/${name}.pdf`, bytes);
       expect((await PDFDocument.load(bytes)).getPageCount()).toBeGreaterThanOrEqual(min);
       expect(bytes.length).toBeLessThan(400_000);

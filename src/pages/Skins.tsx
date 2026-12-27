@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
-import { SKINS, setSkin, useSkin, type SkinId } from "@/lib/skins";
+import { useChooseSkin } from "@/hooks/use-skin-sync";
+import { SKINS, useSkin, type SkinId } from "@/lib/skins";
 import { cn } from "@/lib/utils";
 
 const PARTS = [["emerald", 34], ["red", 27], ["blue", 19], ["amber", 11], ["gray", 9]] as const;
@@ -20,8 +21,6 @@ const Ring = ({ x, y, r, w }: { x: number; y: number; r: number; w: number }) =>
   );
 };
 
-const line = (y: number, w: number) => <rect key={y} x="12" y={y} width={w} height="5" rx="2.5" fill="hsl(var(--muted-foreground) / .3)" />;
-
 /** Aperçu réduit de l'accueil, dessiné avec les couleurs de l'habillage lui-même. */
 const Preview = ({ id }: { id: SkinId }) => (
   <svg data-habillage={id} viewBox="0 0 140 210" className="block w-full rounded-lg border border-border bg-background" aria-hidden>
@@ -39,14 +38,15 @@ const Preview = ({ id }: { id: SkinId }) => (
       </>
     ) : (
       <>
-        <Ring x={70} y={62} r={40} w={17} />
-        <rect x="48" y="55" width="44" height="13" rx="3" fill="hsl(var(--foreground))" />
-        {line(116, 50)}
-        <rect x="78" y="116" width="50" height="5" rx="2.5" fill="hsl(var(--muted-foreground) / .3)" />
-        <rect y="132" width="140" height="78" fill="hsl(var(--hero))" />
-        <rect y="132" width="140" height="4" fill="hsl(var(--action))" />
-        <rect x="12" y="146" width="62" height="13" rx="3" fill="#fff" />
-        {[170, 182, 194].map((y) => <rect key={y} x="12" y={y} width="116" height="4" rx="2" fill="#fff" opacity=".45" />)}
+        <rect width="140" height="50" fill="hsl(var(--hero))" />
+        <rect y="50" width="140" height="4" fill="hsl(var(--action))" />
+        <rect x="12" y="14" width="34" height="5" rx="2.5" fill="#fff" opacity=".7" />
+        <rect x="12" y="25" width="70" height="14" rx="3" fill="#fff" />
+        {[12, 43, 74, 105].map((x, i) => (
+          <rect key={x} x={x} y="63" width="23" height="23" rx="7" fill={i ? "hsl(var(--secondary))" : "hsl(var(--action))"} />
+        ))}
+        <Ring x={70} y={146} r={39} w={17} />
+        <rect x="50" y="140" width="40" height="12" rx="3" fill="hsl(var(--foreground))" />
       </>
     )}
   </svg>
@@ -54,6 +54,7 @@ const Preview = ({ id }: { id: SkinId }) => (
 
 const Skins = () => {
   const current = useSkin();
+  const choose = useChooseSkin();
   return (
     <div className="px-5 pb-24 pt-4">
       <h1 className="text-3xl font-semibold">Habillage</h1>
@@ -64,7 +65,7 @@ const Skins = () => {
             key={s.id}
             role="radio"
             aria-checked={current === s.id}
-            onClick={() => setSkin(s.id)}
+            onClick={() => choose(s.id)}
             className={cn("flex flex-col justify-start rounded-xl p-2 text-left ring-1 ring-inset ring-border", current === s.id && "ring-[3px] ring-primary")}
           >
             <Preview id={s.id} />

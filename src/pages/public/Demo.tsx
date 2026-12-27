@@ -167,11 +167,10 @@ const DemoHome = ({ profile }: { profile: DemoProfileId }) => {
 const Demo = () => {
   const [params, setParams] = useSearchParams();
   const profile = DEMO_PROFILES.find((p) => p.id === params.get("profil"))?.id ?? "salarie";
-  const blue = useSkin() === "bleu";
   return (
     <div className="min-h-screen bg-background">
       <h1 className="sr-only">Essayer Kuna Finance</h1>
-      <div className={cn(blue && "bg-hero text-hero-foreground")}>
+      <div className="bg-hero text-hero-foreground">
         <div className="mx-auto max-w-lg px-5 pb-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
           <div className="flex items-center justify-between">
             <p className="text-[15px] font-medium">Chiffres fictifs, rien n'est enregistré</p>
@@ -185,7 +184,7 @@ const Demo = () => {
                 onClick={() => setParams({ profil: p.id }, { replace: true })}
                 className={cn(
                   "min-h-11 flex-1 rounded-lg text-[15px] font-semibold",
-                  p.id === profile ? (blue ? "bg-white text-primary" : "bg-primary text-primary-foreground") : blue ? "bg-white/15" : "bg-secondary"
+                  p.id === profile ? "bg-white text-primary" : "bg-white/15"
                 )}
               >
                 {p.label}

@@ -25,6 +25,7 @@ import { deliver, reportFile } from "@/lib/export-report";
 import { spendingBreakdown, withoutTransfers } from "@/lib/insights";
 import type { Obligation } from "@/lib/obligation-types";
 import { composeReport, periodLabel, type ReportDebt } from "@/lib/report-data";
+import { useSkin } from "@/lib/skins";
 import { cn } from "@/lib/utils";
 
 const debt = (o: Obligation): ReportDebt => ({ person: o.person_name, detail: o.description ?? "", amount: o.remaining_amount, due: o.due_date });
@@ -43,6 +44,7 @@ const downloadCsv = (filename: string, header: string[], rows: (string | number)
 const Report = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const skin = useSkin();
   const { data: transactions = [], isLoading } = useAllTransactions();
   const { data: categories = [] } = useCategories();
   const { data: accounts = [] } = usePaymentMethodsWithBalance();
@@ -75,6 +77,7 @@ const Report = () => {
       .sort((a, b) => (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999"));
     return composeReport(
       {
+        theme: skin,
         owner: owner || undefined,
         balance: accounts.filter((a) => a.is_active).reduce((s, a) => s + a.currentBalance, 0),
         operations: txs.map((t) => ({
@@ -91,7 +94,7 @@ const Report = () => {
       periodLabel(`${month}-01`, toIso(new Date(y, m, 0))),
       `${now.toLocaleDateString("fr-FR")} à ${now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`
     );
-  }, [month, txs, accounts, obligations, catMap, accMap, owner]);
+  }, [month, txs, accounts, obligations, catMap, accMap, owner, skin]);
 
   const exportPdf = async () => {
     setBuilding(true);
@@ -168,7 +171,7 @@ const Report = () => {
 
       {slices.length > 0 && (
         <section className="mt-6" aria-labelledby="r-ou">
-          <h2 id="r-ou" className="text-2xl font-semibold text-primary">Où part l'argent</h2>
+          <h2 id="r-ou" className="text-2xl font-semibold text-primary">Où est passé l'argent ?</h2>
           <div className="mx-auto mt-3 max-w-[230px]">
             <SpendingDonut slices={slices} size={230} thickness={40} selected={slice?.key ?? null} onSelect={setSelected}>
               <Money amount={shown} className={cn("leading-none", fitted(shown, ["text-4xl", "text-3xl", "text-2xl"]))} />

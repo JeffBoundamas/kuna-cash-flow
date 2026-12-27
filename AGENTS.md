@@ -4,7 +4,7 @@
 - The brand name and publisher details live only in `src/lib/brand.ts`; UI uses `BRAND_NAME` (`index.html`/manifest are hardcoded and must match it).
 - Public pages (/a-propos, /confidentialite, /conditions) sit outside ProtectedRoute/AppLayout and use `PublicLayout`.
 - `assistant-whatsapp` : notes, annulations et bilans demandés par l'assistant WhatsApp ; l'utilisateur est reconnu par `profiles.phone` et chaque appel est confirmé auprès de l'assistant (`VERIFICATEURS`, liste fermée). Ne pas retirer ce contrôle.
-- Habillages au choix (`src/lib/skins.ts`, page /habillage) : « Grand donut » (défaut) et « Bleu et corail ». Chacun redéfinit les mêmes rôles dans `src/index.css` (`hero` = bloc plein, `action` = bouton d'ajout, `income` = entrées, `cat-*` = rubriques) ; aucune couleur en dur dans les écrans. Deux accueils (`HomeDonut`, `HomeBleu`) reçoivent les mêmes données (`HomeProps`).
+- Habillages au choix (`src/lib/skins.ts`, page /habillage) : « Grand donut » (défaut) et « Bleu et corail ». Chacun redéfinit les mêmes rôles dans `src/index.css` (`hero` = bloc plein, `action` = bouton d'ajout, `income` = entrées, `cat-*` = rubriques) ; aucune couleur en dur dans les écrans. Deux accueils (`HomeDonut`, `HomeBleu`) reçoivent les mêmes données (`HomeProps`) et commencent toujours par le solde, le reçu, le dépensé et les boutons (`HomeHero.tsx`). Le choix est gardé dans le compte (`user_metadata.habillage`, `use-skin-sync.ts`) et le rapport PDF le suit (`theme`).
 - Entrées en vert (`income`), dépenses et soldes négatifs en rouge (`destructive`, `hero-negative` sur bloc plein), transferts internes en gris.
 - Police : Barlow, titres et montants en Barlow Condensed, fichiers dans `src/assets/fonts` (disponibles hors connexion).
 - Le donut des dépenses reste visible dès l'accueil, dans tous les habillages.
@@ -14,3 +14,5 @@
 - Essai sans compte (`/essai`, données dans `src/lib/demo.ts`) : en mémoire seulement, aucun appel à la base. Ne jamais proposer de charger des données de test dans un vrai compte.
 - Rapport : `src/lib/report-data.ts` (totaux) et `src/lib/report-pdf.ts` (mise en page) sont copiés tels quels dans le projet Jarvis (`src/lib/jarvis/kuna-rapport/`), qui envoie le même PDF par WhatsApp à partir de l'action `rapport` d'`assistant-whatsapp`. Modifier les deux copies ensemble.
 - Une notification ouvre l'élément concerné (`src/lib/notification-target.ts`) ; tout nouveau type doit y avoir sa destination.
+- La question « Où est passé l'argent ? » porte la promesse de Kuna : elle reste le titre du donut sur l'accueil (tous les habillages), dans le Rapport et dans le PDF.
+- Rubrique créée par l'application : toujours `ensureCategory` (`src/lib/ensure-category.ts`), jamais `maybeSingle` + insertion (doublons « Tontine »).

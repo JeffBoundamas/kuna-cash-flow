@@ -1,3 +1,4 @@
+import { ensureCategory } from "@/lib/ensure-category";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -46,30 +47,15 @@ const TransferSheet = ({ open, onOpenChange }: TransferSheetProps) => {
 
     setLoading(true);
     try {
-      // Find or create transfer category
-      let { data: cat } = await supabase
-        .from("categories")
-        .select("id")
-        .eq("user_id", user.id)
-        .eq("name", "Transfert interne")
-        .maybeSingle();
+      const catId = await ensureCategory(user.id, { name: "Transfert interne", type: "Expense", nature: "Essential", color: "gray" });
 
-      if (!cat) {
-        const { data: newCat } = await supabase
-          .from("categories")
-          .insert({ user_id: user.id, name: "Transfert interne", type: "Expense" as const, nature: "Essential" as const, color: "gray" })
-          .select("id")
-          .single();
-        cat = newCat;
-      }
-
-      if (cat) {
+      if (catId) {
         // Debit transaction
         await supabase.from("transactions").insert({
           user_id: user.id,
           account_id: fromId,
           payment_method_id: fromId,
-          category_id: cat.id,
+          category_id: catId,
           amount: -numAmount,
           label: `Transfert vers ${paymentMethods.find(p => p.id === toId)?.name || ""}`,
         });
@@ -79,7 +65,7 @@ const TransferSheet = ({ open, onOpenChange }: TransferSheetProps) => {
           user_id: user.id,
           account_id: toId,
           payment_method_id: toId,
-          category_id: cat.id,
+          category_id: catId,
           amount: numAmount,
           label: `Transfert depuis ${fromPM.name}`,
         });

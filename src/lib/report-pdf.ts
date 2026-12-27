@@ -2,7 +2,7 @@
 // l'assistant WhatsApp (copie dans le projet Jarvis : src/lib/jarvis/kuna-rapport/). Modifier les deux ensemble.
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
-import type { ReportData, ReportDebt, ReportLine } from "./report-data";
+import type { ReportData, ReportDebt, ReportLine, ReportTheme } from "./report-data";
 
 export interface ReportAssets {
   regular: Uint8Array;
@@ -12,15 +12,33 @@ export interface ReportAssets {
 }
 
 const hex = (h: string): RGB => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
-const GREEN = hex("#0B6B43");
-const GOLD = hex("#FFC21A");
-const RED = hex("#B83223");
-const INK = hex("#11271C");
-const GREY = hex("#55665C");
-const LINE = hex("#DBE2DD");
-const SOFT = hex("#F2F6F3");
 const WHITE = rgb(1, 1, 1);
-const PALETTE = ["#0B6B43", "#D73B30", "#2D4BB8", "#FFC21A", "#C23B78", "#8E44AD", "#EA5F28", "#8FA396"];
+const RED = hex("#B83223");
+
+interface Look {
+  main: RGB;
+  accent: RGB;
+  /** Période écrite sur le bandeau. */
+  onMain: RGB;
+  income: RGB;
+  ink: RGB;
+  grey: RGB;
+  line: RGB;
+  soft: RGB;
+  palette: string[];
+}
+const LOOKS: Record<ReportTheme, Look> = {
+  donut: {
+    main: hex("#0B6B43"), accent: hex("#FFC21A"), onMain: hex("#FFC21A"), income: hex("#0B6B43"),
+    ink: hex("#11271C"), grey: hex("#55665C"), line: hex("#DBE2DD"), soft: hex("#F2F6F3"),
+    palette: ["#0B6B43", "#D73B30", "#2D4BB8", "#FFC21A", "#C23B78", "#8E44AD", "#EA5F28", "#8FA396"],
+  },
+  bleu: {
+    main: hex("#1B2A6B"), accent: hex("#E8392A"), onMain: WHITE, income: hex("#127A5B"),
+    ink: hex("#141A35"), grey: hex("#555D85"), line: hex("#D9DBE5"), soft: hex("#F0F3FB"),
+    palette: ["#1B2A6B", "#E8392A", "#4D74E1", "#F5A524", "#20A282", "#7B4EB6", "#D25380", "#A7B0CE"],
+  },
+};
 
 const W = 595.28;
 const H = 841.89;
@@ -36,22 +54,25 @@ const shortDate = (iso: string): string => `${iso.slice(8, 10)}/${iso.slice(5, 7
 const longDate = (iso: string): string => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
 /** Au-delà de sept, les plus petites rubriques sont regroupées : aucune part ne disparaît. */
-const grouped = (lines: ReportLine[]): (ReportLine & { color: string })[] => {
+const grouped = (lines: ReportLine[], palette: string[]): (ReportLine & { color: string })[] => {
+  const neutral = palette[palette.length - 1]!;
   const sorted = lines.filter((l) => l.amount > 0).sort((a, b) => b.amount - a.amount);
   const kept = sorted.length > 8 ? sorted.slice(0, 7) : sorted;
   const rest = sorted.slice(kept.length).reduce((s, l) => s + l.amount, 0);
   const used = new Set(kept.map((l) => l.color).filter(Boolean));
   const taken = new Set<string>();
   const colored = kept.map((l) => {
-    const free = PALETTE.find((c) => !taken.has(c) && !used.has(c)) ?? "#8FA396";
+    const free = palette.find((c) => !taken.has(c) && !used.has(c)) ?? neutral;
     const color = l.color && !taken.has(l.color) ? l.color : free;
     taken.add(color);
     return { ...l, color };
   });
-  return rest > 0 ? [...colored, { name: "Autres", amount: rest, color: "#8FA396" }] : colored;
+  return rest > 0 ? [...colored, { name: "Autres", amount: rest, color: neutral }] : colored;
 };
 
 export async function buildReportPdf(data: ReportData, assets: ReportAssets): Promise<Uint8Array> {
+  const look = LOOKS[data.theme];
+  const { main: MAIN, ink: INK, grey: GREY, line: LINE, soft: SOFT, income: INCOME } = look;
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   const regular = await doc.embedFont(assets.regular, { subset: true });
@@ -70,7 +91,7 @@ export async function buildReportPdf(data: ReportData, assets: ReportAssets): Pr
   let page: PDFPage = doc.addPage([W, H]);
   let y = 0; // distance depuis le haut
 
-  const text = (s: string, x: number, top: number, size: number, font: PDFFont, color: RGB = INK, align: "left" | "right" | "center" = "left") => {
+  const text = (s: string, x: number, top: number, size: number, font: PDFFont, color: RGB = look.ink, align: "left" | "right" | "center" = "left") => {
     const t = clean(s);
     const w = font.widthOfTextAtSize(t, size);
     page.drawText(t, { x: align === "right" ? x - w : align === "center" ? x - w / 2 : x, y: H - top, size, font, color });
@@ -83,32 +104,49 @@ export async function buildReportPdf(data: ReportData, assets: ReportAssets): Pr
     return `${t}…`;
   };
   const rect = (x: number, top: number, w: number, h: number, color: RGB) => page.drawRectangle({ x, y: H - top - h, width: w, height: h, color });
-  const line = (top: number, color: RGB = LINE, thickness = 0.7) =>
+  const line = (top: number, color: RGB = look.line, thickness = 0.7) =>
     page.drawLine({ start: { x: M, y: H - top }, end: { x: W - M, y: H - top }, thickness, color });
 
-  const teeth = (top: number) => {
-    rect(0, top, W, 9, GOLD);
+  /** Bandeau de l'habillage : dents or sur vert, ou frise de cercles et chevrons sur bleu avec un filet corail. */
+  const banner = (h: number) => {
+    rect(0, 0, W, h, look.main);
+    if (data.theme === "bleu") {
+      const cell = 34;
+      const pen = { borderColor: WHITE, borderWidth: 1.7, borderOpacity: 0.12 };
+      for (let row = 0; (row + 1) * cell <= h + 2; row++) {
+        for (let col = 0; col < 3; col++) {
+          const x = W - (3 - col) * cell;
+          const top = row * cell;
+          if ((row + col) % 2) {
+            for (const radius of [13, 8, 3]) page.drawCircle({ x: x + cell / 2, y: H - top - cell / 2, size: radius, ...pen });
+          } else {
+            for (const d of [4, 12, 20]) page.drawSvgPath(`M${x + 4} ${top + d}L${x + cell / 2} ${top + d + 10}L${x + cell - 4} ${top + d}`, { x: 0, y: H, ...pen });
+          }
+        }
+      }
+      rect(0, h, W, 5, look.accent);
+      return;
+    }
+    rect(0, h, W, 9, look.accent);
     let path = "";
     for (let x = 0; x < W; x += 14) path += `M${x} 0L${x + 7} 9L${x + 14} 0Z`;
-    page.drawSvgPath(path, { x: 0, y: H - top, color: GREEN });
+    page.drawSvgPath(path, { x: 0, y: H - h, color: look.main });
   };
 
   // En-tête de la première page
-  rect(0, 0, W, 104, GREEN);
-  teeth(104);
+  banner(104);
   rect(M, 26, 52, 52, WHITE);
   const k = Math.min(42 / logo.width, 42 / logo.height);
   page.drawImage(logo, { x: M + 26 - (logo.width * k) / 2, y: H - 52 - (logo.height * k) / 2, width: logo.width * k, height: logo.height * k });
   text("Kuna Finance", M + 64, 55, 27, cond, WHITE);
   text("by JOBS Conseil", M + 64, 72, 11, regular, WHITE);
   text("Rapport financier", W - M, 46, 11, regular, WHITE, "right");
-  text(data.period, W - M, 68, 21, cond, GOLD, "right");
+  text(data.period, W - M, 68, 21, cond, look.onMain, "right");
   y = 140;
 
   const nextPage = () => {
     page = doc.addPage([W, H]);
-    rect(0, 0, W, 34, GREEN);
-    teeth(34);
+    banner(34);
     text("Kuna Finance", M, 23, 14, cond, WHITE);
     text(`Rapport financier, ${data.period}`, W - M, 22, 10, regular, WHITE, "right");
     y = 70;
@@ -119,7 +157,7 @@ export async function buildReportPdf(data: ReportData, assets: ReportAssets): Pr
   const heading = (s: string, keep = 60) => {
     room(38 + keep);
     if (y > 80) y += 28;
-    text(s, M, y, 17, cond, GREEN);
+    text(s, M, y, 17, cond, MAIN);
     y += 10;
   };
 
@@ -130,7 +168,7 @@ export async function buildReportPdf(data: ReportData, assets: ReportAssets): Pr
   // Chiffres du mois
   const net = data.income - data.spent;
   const figures: [string, number, RGB, boolean][] = [
-    ["Reçu", data.income, GREEN, true],
+    ["Reçu", data.income, INCOME, true],
     ["Dépensé", -data.spent, RED, true],
     ["Différence", net, net < 0 ? RED : INK, true],
     ...(data.balance === undefined ? [] : [["Solde à ce jour", data.balance, data.balance < 0 ? RED : INK, false] as [string, number, RGB, boolean]]),
@@ -149,8 +187,8 @@ export async function buildReportPdf(data: ReportData, assets: ReportAssets): Pr
   text("Montants en FCFA. Les transferts entre vos propres comptes ne sont pas comptés.", M, y + 4, 9, regular, GREY);
   y += 4;
 
-  // Où part l'argent
-  const slices = grouped(data.categories);
+  // Où est passé l'argent\u00A0?
+  const slices = grouped(data.categories, look.palette);
   const total = slices.reduce((s, l) => s + l.amount, 0);
   if (total > 0) {
     // Pourcentages entiers dont la somme fait 100, comme dans l'application.
@@ -160,7 +198,7 @@ export async function buildReportPdf(data: ReportData, assets: ReportAssets): Pr
       .slice(0, 100 - shares.reduce((s, n) => s + n, 0)).forEach(([, i]) => { shares[i] = (shares[i] ?? 0) + 1; });
     const D = 176;
     const blockH = Math.max(D, slices.length * 22);
-    heading("Où part l'argent", blockH + 6);
+    heading("Où est passé l'argent\u00A0?", blockH + 6);
     y += 8;
     const cx = M + D / 2;
     const cy = y + blockH / 2;
@@ -210,7 +248,7 @@ export async function buildReportPdf(data: ReportData, assets: ReportAssets): Pr
       text(fit(a.name, 118, 11, regular), M, y + 14, 11, regular);
       const full = W - 2 * M - 130 - 84;
       rect(M + 130, y + 5, full, 11, SOFT);
-      rect(M + 130, y + 5, Math.max(2, (a.amount / max) * full), 11, GREEN);
+      rect(M + 130, y + 5, Math.max(2, (a.amount / max) * full), 11, MAIN);
       text(money(a.amount), W - M, y + 14.5, 13, cond, INK, "right");
       y += 22;
     }
@@ -230,12 +268,12 @@ export async function buildReportPdf(data: ReportData, assets: ReportAssets): Pr
     }
   };
   debts("À payer", data.toPay ?? [], RED);
-  debts("À recevoir", data.toReceive ?? [], GREEN);
+  debts("À recevoir", data.toReceive ?? [], INCOME);
 
   // Toutes les opérations
   const X = { date: M, label: M + 40, category: M + 236, account: M + 352, amount: W - M };
   const head = () => {
-    rect(M, y, W - 2 * M, 20, GREEN);
+    rect(M, y, W - 2 * M, 20, MAIN);
     text("Date", X.date + 6, y + 14, 10, semi, WHITE);
     text("Opération", X.label, y + 14, 10, semi, WHITE);
     text("Rubrique", X.category, y + 14, 10, semi, WHITE);
@@ -257,10 +295,10 @@ export async function buildReportPdf(data: ReportData, assets: ReportAssets): Pr
       text(fit(o.label || o.category, 188, 10.5, regular), X.label, y + 14, 10.5, regular);
       text(fit(o.category, 110, 10, regular), X.category, y + 14, 10, regular, GREY);
       text(fit(o.account, 84, 10, regular), X.account, y + 14, 10, regular, GREY);
-      text(money(o.amount, true), X.amount - 6, y + 14.5, 12.5, cond, o.amount < 0 ? RED : GREEN, "right");
+      text(money(o.amount, true), X.amount - 6, y + 14.5, 12.5, cond, o.amount < 0 ? RED : INCOME, "right");
       y += 20;
     });
-    line(y, GREEN, 1);
+    line(y, MAIN, 1);
   } else {
     y += 30;
     text("Aucune opération notée sur cette période.", M, y, 12, regular, GREY);
@@ -271,7 +309,7 @@ export async function buildReportPdf(data: ReportData, assets: ReportAssets): Pr
   pages.forEach((p, i) => {
     page = p;
     line(H - 40);
-    text("Document créé avec Kuna Finance by JOBS Conseil", M, H - 25, 9.5, semi, GREEN);
+    text("Document créé avec Kuna Finance by JOBS Conseil", M, H - 25, 9.5, semi, MAIN);
     text(`Page ${i + 1} sur ${pages.length}`, W - M, H - 25, 9.5, regular, GREY, "right");
   });
   return doc.save();
