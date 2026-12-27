@@ -162,3 +162,15 @@
     display: none;
   }
 }
+
+/* iOS : le champ date garde la largeur de son conteneur */
+input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.5rem;
+}
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+}

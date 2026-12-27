@@ -65,7 +65,11 @@ const EditTransactionSheet = ({ open, onOpenChange, transaction }: EditTransacti
       const oldAmountOnSamePm = oldPmId === pmId ? transaction.amount : 0;
       const adjustedPm = { ...pm, currentBalance: pm.currentBalance - oldAmountOnSamePm };
       const err = checkBalanceSufficiency(adjustedPm, finalAmount);
-      if (err) {
+      // Corriger un libellé, une date ou baisser un montant ne retire rien de plus au compte : on ne bloque pas.
+      const drawsMore = oldPmId !== pmId || finalAmount < transaction.amount;
+      // Même règle qu'à l'ajout : espèces et Mobile Money peuvent passer en négatif.
+      const allowNegative = pm.method_type === "cash" || pm.method_type === "mobile_money";
+      if (err && drawsMore && !allowNegative) {
         toast({ title: "Solde insuffisant", description: err, variant: "destructive" });
         return;
       }
