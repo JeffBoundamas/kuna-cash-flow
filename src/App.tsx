@@ -30,6 +30,7 @@ import SmsImport from "@/pages/SmsImport";
 import FixedCharges from "@/pages/FixedCharges";
 import About from "@/pages/public/About";
 import Privacy from "@/pages/public/Privacy";
+import Demo from "@/pages/public/Demo";
 import Terms from "@/pages/public/Terms";
 
 const queryClient = new QueryClient();
@@ -45,6 +46,7 @@ const App = () => (
           <Routes>
             <Route path="/auth" element={<Auth />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/essai" element={<Demo />} />
             <Route path="/a-propos" element={<About />} />
             <Route path="/confidentialite" element={<Privacy />} />
             <Route path="/conditions" element={<Terms />} />

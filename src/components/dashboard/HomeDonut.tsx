@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import Money from "@/components/Money";
 import BreakdownToggle from "@/components/dashboard/BreakdownToggle";
 import MonthPicker from "@/components/dashboard/MonthPicker";
@@ -10,7 +9,6 @@ import { cn } from "@/lib/utils";
 
 /** Accueil « Grand donut » : d'abord où part l'argent, puis ce qu'il en reste et où. */
 const HomeDonut = (p: HomeProps) => {
-  const navigate = useNavigate();
   const [selected, setSelected] = useState<string | null>(null);
   const slice = p.slices.find((s) => s.key === selected);
   const shown = slice?.amount ?? p.spent;
@@ -69,7 +67,7 @@ const HomeDonut = (p: HomeProps) => {
               const Icon = accountIcon(a.method_type);
               return (
                 <li key={a.id} className="border-t border-hero-foreground/20">
-                  <button onClick={() => navigate("/portfolio")} className="flex min-h-11 w-full items-center gap-3 text-left text-base">
+                  <button onClick={p.onOpenAccounts} className="flex min-h-11 w-full items-center gap-3 text-left text-base">
                     <Icon className="h-[18px] w-[18px] text-action" />
                     <span className="min-w-0 flex-1 truncate">{a.name}</span>
                     <Money amount={a.currentBalance} className="text-lg" />

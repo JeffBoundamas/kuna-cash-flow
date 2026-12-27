@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
 import Money from "@/components/Money";
 import OnboardingFlow from "@/components/onboarding/OnboardingFlow";
@@ -30,6 +31,7 @@ const DETAILS_KEY = "kuna_home_details";
 
 const Dashboard = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [showOnboarding, setShowOnboarding] = useState<boolean | null>(null);
   const [firstName, setFirstName] = useState<string>("");
   const { data: methods = [], isLoading: loadingPM } = usePaymentMethodsWithBalance();
@@ -141,6 +143,8 @@ const Dashboard = () => {
         slices={slices}
         mode={mode}
         onModeChange={setMode}
+        onOpenAccounts={() => navigate("/portfolio")}
+        onOpenReport={() => navigate("/report")}
       />
 
       <div className="space-y-5 px-5 pt-5">

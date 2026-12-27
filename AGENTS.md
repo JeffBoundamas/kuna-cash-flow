@@ -10,3 +10,4 @@
 - Montants à l'écran : composant `Money` ; lignes d'opération : `TransactionRow` ; icônes et teintes des catégories : `src/lib/category-visuals.ts`.
 - Compte d'une opération : `payment_method_id ?? account_id` (`account_id` est l'ancien champ). Dates « AAAA-MM-JJ » : passer par `src/lib/dates.ts`, jamais par `new Date(iso)`.
 - Les transferts internes ne comptent ni en dépense ni en revenu (`withoutTransfers`).
+- Essai sans compte (`/essai`, données dans `src/lib/demo.ts`) : en mémoire seulement, aucun appel à la base. Ne jamais proposer de charger des données de test dans un vrai compte.

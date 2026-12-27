@@ -15,6 +15,8 @@ export interface HomeProps {
   slices: Slice[];
   mode: BreakdownMode;
   onModeChange: (mode: BreakdownMode) => void;
+  onOpenAccounts: () => void;
+  onOpenReport: () => void;
 }
 
 export const accountIcon = (type: string): LucideIcon =>

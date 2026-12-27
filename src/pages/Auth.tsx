@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
 import { Mail, Lock, User } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DEMO_PROFILES } from "@/lib/demo";
 import { lovable } from "@/integrations/lovable/index";
 const kunaLogo = "/logo.png";
 
@@ -82,7 +83,7 @@ const Auth = () => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-8">
       {/* Logo */}
       <div className="mb-8 flex flex-col items-center gap-3">
         <img src={kunaLogo} alt={BRAND_NAME} className="h-20 w-20 drop-shadow-md" />
@@ -233,6 +234,21 @@ const Auth = () => {
             Continuer avec Google
           </button>
         </form>
+
+        <section className="mt-6 border-t border-border pt-4" aria-labelledby="essai">
+          <h2 id="essai" className="text-center text-lg font-semibold">Essayer sans compte</h2>
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            {DEMO_PROFILES.map((p) => (
+              <Link
+                key={p.id}
+                to={`/essai?profil=${p.id}`}
+                className="flex min-h-11 items-center justify-center rounded-xl bg-secondary text-sm font-semibold text-secondary-foreground"
+              >
+                {p.label}
+              </Link>
+            ))}
+          </div>
+        </section>
       </div>
       <nav className="mt-8 flex gap-2 text-[11px] text-muted-foreground">
         {PUBLIC_LINKS.map((l, i) => (

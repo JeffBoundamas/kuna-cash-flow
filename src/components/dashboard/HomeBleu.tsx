@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChartColumn, Minus, Plus } from "lucide-react";
 import BrandPattern from "@/components/BrandPattern";
 import Money from "@/components/Money";
@@ -13,7 +12,6 @@ import { cn } from "@/lib/utils";
 
 /** Accueil « Bleu et corail » : le solde et les gestes courants d'abord, puis la répartition. */
 const HomeBleu = (p: HomeProps) => {
-  const navigate = useNavigate();
   const quickAdd = useQuickAdd();
   const [selected, setSelected] = useState<string | null>(null);
   const slice = p.slices.find((s) => s.key === selected);
@@ -23,7 +21,7 @@ const HomeBleu = (p: HomeProps) => {
     { label: "Dépense", icon: Minus, onClick: () => quickAdd("expense"), strong: true },
     { label: "Revenu", icon: Plus, onClick: () => quickAdd("income") },
     { label: "Transfert", icon: ArrowLeftRight, onClick: () => quickAdd("transfer") },
-    { label: "Rapport", icon: ChartColumn, onClick: () => navigate("/report") },
+    { label: "Rapport", icon: ChartColumn, onClick: p.onOpenReport },
   ];
 
   return (
@@ -31,7 +29,7 @@ const HomeBleu = (p: HomeProps) => {
       <section className="relative overflow-hidden bg-hero px-5 pb-11 pt-2 text-hero-foreground md:mx-5 md:rounded-xl" aria-label="Solde">
         <BrandPattern className="absolute inset-y-0 right-0 opacity-[0.16]" />
         <div className="relative">
-          <p className="text-[17px] font-semibold">Bonjour{p.firstName ? ` ${p.firstName}` : ""}</p>
+          {p.firstName && <p className="text-[17px] font-semibold">Bonjour {p.firstName}</p>}
           <p className="mt-3 text-[15px] opacity-85">Solde total</p>
           <Money amount={p.totalBalance} unit className="block text-[3.3rem] leading-[1.05]" />
           <p className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-[15px]">
@@ -97,13 +95,13 @@ const HomeBleu = (p: HomeProps) => {
         <section className="mt-5" aria-labelledby="mes-comptes">
           <div className="flex items-center justify-between">
             <h2 id="mes-comptes" className="text-2xl font-semibold text-primary">Mes comptes</h2>
-            <button onClick={() => navigate("/portfolio")} className="-mr-2 min-h-11 px-2 font-semibold text-primary">Tout voir</button>
+            <button onClick={p.onOpenAccounts} className="-mr-2 min-h-11 px-2 font-semibold text-primary">Tout voir</button>
           </div>
           <div className="-mx-5 flex gap-2.5 overflow-x-auto px-5 scrollbar-hide">
             {p.accounts.map((a) => {
               const Icon = accountIcon(a.method_type);
               return (
-                <button key={a.id} onClick={() => navigate("/portfolio")} className="min-w-[128px] flex-shrink-0 rounded-[14px] bg-secondary p-3 text-left">
+                <button key={a.id} onClick={p.onOpenAccounts} className="min-w-[128px] flex-shrink-0 rounded-[14px] bg-secondary p-3 text-left">
                   <Icon className="h-5 w-5 text-primary" />
                   <span className="mt-2 block text-sm">{a.name}</span>
                   <Money amount={a.currentBalance} className={cn("text-xl", a.currentBalance < 0 && "text-destructive")} />
