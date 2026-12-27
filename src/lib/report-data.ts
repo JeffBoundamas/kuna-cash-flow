@@ -19,6 +19,14 @@ export interface ReportDebt {
   amount: number;
   due: string | null;
 }
+export interface ReportTransfer {
+  date: string;
+  /** « Transfert vers Airtel Money » */
+  label: string;
+  /** Compte de départ. */
+  account: string;
+  amount: number;
+}
 /** Habillage choisi par l'utilisateur ; mêmes identifiants que `src/lib/skins.ts`. */
 export type ReportTheme = "donut" | "bleu";
 export interface ReportData {
@@ -27,6 +35,8 @@ export interface ReportData {
   period: string;
   owner?: string | undefined;
   generatedAt: string;
+  /** Jour du rapport (AAAA-MM-JJ), pour repérer les retards. */
+  today: string;
   income: number;
   spent: number;
   /** Solde de tous les comptes à la date du rapport ; absent si inconnu. */
@@ -37,6 +47,8 @@ export interface ReportData {
   operations: ReportOperation[];
   toPay?: ReportDebt[] | undefined;
   toReceive?: ReportDebt[] | undefined;
+  /** Entre ses propres comptes : montrés à part, jamais comptés en reçu ni en dépensé. */
+  transfers?: ReportTransfer[] | undefined;
 }
 /** Données de départ, les mêmes dans l'application et chez l'assistant WhatsApp ; transferts internes exclus. */
 export interface ReportSource {
@@ -46,6 +58,7 @@ export interface ReportSource {
   operations: (ReportOperation & { color?: string | undefined })[];
   toPay: ReportDebt[];
   toReceive: ReportDebt[];
+  transfers?: ReportTransfer[] | undefined;
 }
 /** Teintes des rubriques de l'application (`--cat-*`). */
 const COLORS: Record<ReportTheme, Record<string, string>> = {
@@ -73,7 +86,7 @@ export function periodLabel(from: string, to: string): string {
 }
 
 /** Totaux et regroupements du rapport : le seul endroit où ils sont calculés. */
-export function composeReport(source: ReportSource, period: string, generatedAt: string): ReportData {
+export function composeReport(source: ReportSource, period: string, generatedAt: string, today: string): ReportData {
   const theme: ReportTheme = source.theme === "bleu" ? "bleu" : "donut";
   const group = (key: "category" | "account"): ReportLine[] => {
     const m = new Map<string, ReportLine>();
@@ -91,6 +104,7 @@ export function composeReport(source: ReportSource, period: string, generatedAt:
     theme,
     period,
     generatedAt,
+    today,
     income: operations.reduce((s, o) => (o.amount > 0 ? s + o.amount : s), 0),
     spent: operations.reduce((s, o) => (o.amount < 0 ? s - o.amount : s), 0),
     categories: group("category"),
@@ -102,3 +116,13 @@ export function composeReport(source: ReportSource, period: string, generatedAt:
 /** Nom de fichier sans accent, accepté partout. */
 export const reportFilename = (period: string): string =>
   `Kuna Finance - ${period.normalize("NFD").replace(/[\u0300-\u036f]/g, "")}.pdf`;
+
+const sum = (list: { amount: number }[] | undefined): number => (list ?? []).reduce((s, d) => s + d.amount, 0);
+
+/** Ce qu'il restera une fois tout encaissé et tout payé ; null sans dette ni créance. */
+export const forecast = (d: Pick<ReportData, "balance" | "toPay" | "toReceive">) =>
+  d.balance === undefined || (!d.toPay?.length && !d.toReceive?.length)
+    ? null
+    : { balance: d.balance, toReceive: sum(d.toReceive), toPay: sum(d.toPay), result: d.balance + sum(d.toReceive) - sum(d.toPay) };
+
+export const isLate = (d: ReportDebt, today: string): boolean => !!d.due && d.due < today;

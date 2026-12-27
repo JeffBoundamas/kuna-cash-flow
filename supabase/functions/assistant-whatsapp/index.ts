@@ -252,6 +252,7 @@ Deno.serve(async (req) => {
       const moyensParId = new Map(tousMoyens.map((x) => [x.id, x]));
       let balance = moyens.reduce((s, m) => s + Number(m.initial_balance), 0);
       const operations: Record<string, unknown>[] = [];
+      const transfers: Record<string, unknown>[] = [];
       for (let debut = 0; ; debut += 1000) {
         const { data, error } = await db.from("transactions").select("amount, label, date, status, category_id, payment_method_id, account_id")
           .eq("user_id", userId).order("date", { ascending: false }).order("created_at", { ascending: false }).order("id").range(debut, debut + 999);
@@ -261,7 +262,12 @@ Deno.serve(async (req) => {
           const amount = Number(t.amount);
           if (compte?.is_active) balance += amount;
           const cat = catsParId.get(t.category_id);
-          if (t.status !== "Realized" || t.date < c.debut || t.date > c.fin || norm(cat?.name ?? "") === TRANSFERT) continue;
+          if (t.status !== "Realized" || t.date < c.debut || t.date > c.fin) continue;
+          if (norm(cat?.name ?? "") === TRANSFERT) {
+            // Un transfert a deux lignes ; celle qui sort d'un compte suffit.
+            if (amount < 0) transfers.push({ date: t.date, label: t.label, account: compte?.name ?? "Non précisé", amount: -amount });
+            continue;
+          }
           operations.push({ date: t.date, label: t.label, amount, category: cat?.name ?? "Sans rubrique", color: cat?.color ?? undefined, account: compte?.name ?? "Non précisé" });
         }
         if ((data?.length ?? 0) < 1000) break;
@@ -275,7 +281,7 @@ Deno.serve(async (req) => {
       if (eDettes) throw eDettes;
       const liste = (type: string) => (dettes ?? []).filter((d) => d.type === type)
         .map((d) => ({ person: d.person_name, detail: d.description ?? "", amount: Number(d.remaining_amount), due: d.due_date }));
-      return json({ theme: compteAuth?.user?.user_metadata?.habillage, owner: profil?.full_name || undefined, balance, operations, toPay: liste("engagement"), toReceive: liste("creance") });
+      return json({ theme: compteAuth?.user?.user_metadata?.habillage, owner: profil?.full_name || undefined, balance, operations, transfers, toPay: liste("engagement"), toReceive: liste("creance") });
     }
 
     // consulter

@@ -2,6 +2,7 @@
 // l'assistant WhatsApp (copie dans le projet Jarvis : src/lib/jarvis/kuna-rapport/). Modifier les deux ensemble.
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
+import { forecast, isLate } from "./report-data";
 import type { ReportData, ReportDebt, ReportLine, ReportTheme } from "./report-data";
 
 export interface ReportAssets {
@@ -184,7 +185,7 @@ export async function buildReportPdf(data: ReportData, assets: ReportAssets): Pr
     text(money(value, sign), x + 14, y + 48, size, cond, color);
   });
   y += 74;
-  text("Montants en FCFA. Les transferts entre vos propres comptes ne sont pas comptés.", M, y + 4, 9, regular, GREY);
+  text("Montants en FCFA. Les transferts entre vos propres comptes ne comptent ni en reçu ni en dépensé.", M, y + 4, 9, regular, GREY);
   y += 4;
 
   // Où est passé l'argent\u00A0?
@@ -254,21 +255,57 @@ export async function buildReportPdf(data: ReportData, assets: ReportAssets): Pr
     }
   }
 
+  // Prévision : ce qu'il restera une fois tout encaissé et tout payé
+  const plan = forecast(data);
+  if (plan) {
+    heading("Prévision, une fois tout réglé", 4 * 22);
+    y += 2;
+    const rows: [string, number, RGB, boolean][] = [
+      ["Solde à ce jour", plan.balance, plan.balance < 0 ? RED : INK, false],
+      ["À recevoir", plan.toReceive, INCOME, true],
+      ["À payer", -plan.toPay, RED, true],
+    ];
+    for (const [label, value, color, sign] of rows) {
+      text(label, M, y + 15, 11, regular);
+      text(money(value, sign), W - M, y + 15.5, 13, cond, color, "right");
+      y += 22;
+      line(y);
+    }
+    rect(M, y, W - 2 * M, 28, SOFT);
+    text("Solde prévisionnel", M + 8, y + 18.5, 11.5, semi);
+    text(money(plan.result), W - M - 8, y + 19.5, 16, cond, plan.result < 0 ? RED : INCOME, "right");
+    y += 30;
+  }
+
   const debts = (title: string, list: ReportDebt[], color: RGB) => {
     if (!list.length) return;
     heading(title, 40);
     for (const d of list) {
       room(24);
       line(y);
-      const right = d.due ? `pour le ${longDate(d.due)}` : "";
-      text(fit(d.detail ? `${d.person}, ${d.detail}` : d.person, 290, 11, regular), M, y + 16, 11, regular);
-      if (right) text(right, W - M - 84, y + 16, 10, regular, GREY, "right");
+      const late = isLate(d, data.today);
+      const right = d.due ? `${late ? "en retard depuis le" : "pour le"} ${longDate(d.due)}` : "";
+      text(fit(d.detail ? `${d.person}, ${d.detail}` : d.person, 250, 11, regular), M, y + 16, 11, regular);
+      if (right) text(right, W - M - 84, y + 16, 10, regular, late ? RED : GREY, "right");
       text(money(d.amount), W - M, y + 16.5, 13, cond, color, "right");
       y += 24;
     }
   };
   debts("À payer", data.toPay ?? [], RED);
   debts("À recevoir", data.toReceive ?? [], INCOME);
+
+  const moved = data.transfers ?? [];
+  if (moved.length > 0) {
+    heading(`Transferts entre vos comptes (${moved.length})`, 40);
+    for (const t of moved) {
+      room(24);
+      line(y);
+      text(shortDate(t.date), M, y + 16, 10, regular, GREY);
+      text(fit(`${t.label}, depuis ${t.account}`, 370, 11, regular), M + 40, y + 16, 11, regular);
+      text(money(t.amount), W - M, y + 16.5, 13, cond, GREY, "right");
+      y += 24;
+    }
+  }
 
   // Toutes les opérations
   const X = { date: M, label: M + 40, category: M + 236, account: M + 352, amount: W - M };

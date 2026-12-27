@@ -22,9 +22,9 @@ import { useAllTransactions } from "@/hooks/use-transactions";
 import { categoryColor } from "@/lib/category-visuals";
 import { dayLabel, fromIso, toIso } from "@/lib/dates";
 import { deliver, reportFile } from "@/lib/export-report";
-import { spendingBreakdown, withoutTransfers } from "@/lib/insights";
+import { isTransfer, spendingBreakdown, withoutTransfers } from "@/lib/insights";
 import type { Obligation } from "@/lib/obligation-types";
-import { composeReport, periodLabel, type ReportDebt } from "@/lib/report-data";
+import { composeReport, forecast, isLate, periodLabel, type ReportDebt } from "@/lib/report-data";
 import { useSkin } from "@/lib/skins";
 import { cn } from "@/lib/utils";
 
@@ -90,11 +90,15 @@ const Report = () => {
         })),
         toPay: open.filter((o) => o.type === "engagement").map(debt),
         toReceive: open.filter((o) => o.type === "creance").map(debt),
+        transfers: transactions
+          .filter((t) => t.status === "Realized" && t.amount < 0 && t.date.startsWith(month) && isTransfer(catMap.get(t.category_id)))
+          .map((t) => ({ date: t.date, label: t.label, amount: -t.amount, account: accMap.get(t.payment_method_id ?? t.account_id ?? "")?.name ?? "Non précisé" })),
       },
       periodLabel(`${month}-01`, toIso(new Date(y, m, 0))),
-      `${now.toLocaleDateString("fr-FR")} à ${now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`
+      `${now.toLocaleDateString("fr-FR")} à ${now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`,
+      toIso(now)
     );
-  }, [month, txs, accounts, obligations, catMap, accMap, owner, skin]);
+  }, [month, transactions, txs, accounts, obligations, catMap, accMap, owner, skin]);
 
   const exportPdf = async () => {
     setBuilding(true);
@@ -120,6 +124,7 @@ const Report = () => {
   const shown = slice?.amount ?? data.spent;
   const net = data.income - data.spent;
   const maxAccount = Math.max(...data.accounts.map((a) => a.amount), 1);
+  const plan = forecast(data);
   const debts = [
     { title: "À payer", list: data.toPay ?? [], color: "text-destructive", type: "engagement" },
     { title: "À recevoir", list: data.toReceive ?? [], color: "text-income", type: "creance" },
@@ -205,6 +210,18 @@ const Report = () => {
         </section>
       )}
 
+      {plan && (
+        <section className="mt-6" aria-labelledby="r-prevision">
+          <h2 id="r-prevision" className="text-2xl font-semibold text-primary">Prévision, une fois tout réglé</h2>
+          <dl className="divide-y divide-border text-[15px]">
+            <div className="flex min-h-11 items-center justify-between"><dt>Solde à ce jour</dt><dd><Money amount={plan.balance} className={cn("text-lg", plan.balance < 0 && "text-destructive")} /></dd></div>
+            <div className="flex min-h-11 items-center justify-between"><dt>À recevoir</dt><dd><Money amount={plan.toReceive} signed className="text-lg text-income" /></dd></div>
+            <div className="flex min-h-11 items-center justify-between"><dt>À payer</dt><dd><Money amount={-plan.toPay} className="text-lg text-destructive" /></dd></div>
+            <div className="flex min-h-12 items-center justify-between font-semibold"><dt>Solde prévisionnel</dt><dd><Money amount={plan.result} className={cn("text-2xl", plan.result < 0 ? "text-destructive" : "text-income")} /></dd></div>
+          </dl>
+        </section>
+      )}
+
       {debts.map((d) => (
         <section key={d.type} className="mt-6">
           <h2 className="text-2xl font-semibold text-primary">{d.title}</h2>
@@ -215,7 +232,12 @@ const Report = () => {
                   <span className="min-w-0">
                     <span className="block truncate font-semibold">{o.person}</span>
                     <span className="block truncate text-[13.5px] text-muted-foreground">
-                      {[o.detail, o.due && `pour le ${fromIso(o.due).toLocaleDateString("fr-FR")}`].filter(Boolean).join(", ")}
+                      {o.detail}
+                      {o.due && (
+                        <span className={cn(isLate(o, data.today) && "text-destructive")}>
+                          {o.detail && ", "}{isLate(o, data.today) ? "en retard depuis le" : "pour le"} {fromIso(o.due).toLocaleDateString("fr-FR")}
+                        </span>
+                      )}
                     </span>
                   </span>
                   <Money amount={o.amount} className={cn("text-lg", d.color)} />
@@ -225,6 +247,21 @@ const Report = () => {
           </ul>
         </section>
       ))}
+
+      {(data.transfers?.length ?? 0) > 0 && (
+        <section className="mt-6">
+          <h2 className="text-2xl font-semibold text-primary">Transferts entre vos comptes</h2>
+          <p className="text-sm text-muted-foreground">Ils ne comptent ni en reçu ni en dépensé.</p>
+          <ul className="divide-y divide-border">
+            {data.transfers!.map((t, i) => (
+              <li key={i} className="flex min-h-14 items-center justify-between gap-3">
+                <span className="min-w-0"><span className="block truncate font-semibold">{t.label}</span><span className="block text-[13.5px] text-muted-foreground">depuis {t.account}, {dayLabel(t.date, undefined, "short")}</span></span>
+                <Money amount={t.amount} className="text-lg text-muted-foreground" />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {txs.length > 0 && (
         <section className="mt-6">
