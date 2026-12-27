@@ -54,7 +54,7 @@ const NotificationsPage = () => {
             className="text-xs text-muted-foreground"
           >
             <CheckCheck className="h-4 w-4 mr-1" />
-            Tout marquer comme lu
+            Tout lire
           </Button>
         )}
       </div>

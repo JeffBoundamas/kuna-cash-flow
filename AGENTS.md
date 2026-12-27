@@ -19,3 +19,4 @@
 - Confirmations : utiliser `ConfirmDialog` (`src/components/ui/confirm-dialog.tsx`), jamais `window.confirm` (le navigateur peut le bloquer et le bouton ne répond plus).
 - Surfaces : une seule couche. Un bloc a soit un fond, soit un contour, jamais les deux, et pas d'ombre (sauf ce qui flotte : bandeau, fenêtre). Pas de liseré coloré sur le côté, pas de carte dans une carte, pas de pastille derrière une icône. Une liste s'affiche en lignes séparées par un filet (`divide-y`), pas en cartes.
 - Pas de bouton « + » flottant dans les écrans (il recouvre les montants) : un bouton « Ajouter … » dans la page. Sélecteur à deux choix : deux moitiés pleines, sans pastille dans un cadre.
+- Grille : toujours une base `grid-cols-1` (sinon un texte long élargit la ligne au-delà de l’écran).

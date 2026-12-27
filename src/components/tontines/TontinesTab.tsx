@@ -151,7 +151,7 @@ const TontinesTab = () => {
       ) : (
         <>
           {activeTontines.length > 0 && (
-             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
               {activeTontines.map(t => (
                 <TontineListCard key={t.id} tontine={t} onTap={() => setSelected(t)} />
               ))}
@@ -163,7 +163,7 @@ const TontinesTab = () => {
               <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 mt-4">
                 Terminées
               </p>
-              <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 opacity-60">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3 opacity-60">
                 {completedTontines.map(t => (
                   <TontineListCard key={t.id} tontine={t} onTap={() => setSelected(t)} />
                 ))}

@@ -228,17 +228,15 @@ const Report = () => {
           <ul className="divide-y divide-border">
             {d.list.map((o, i) => (
               <li key={i}>
-                <button onClick={() => navigate(`/portfolio?tab=creances&type=${d.type}`)} className="flex min-h-14 w-full items-center justify-between gap-3 text-left">
+                <button onClick={() => navigate(`/portfolio?tab=creances&type=${d.type}`)} className="flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left">
                   <span className="min-w-0">
                     <span className="block truncate font-semibold">{o.person}</span>
-                    <span className="block truncate text-[13.5px] text-muted-foreground">
-                      {o.detail}
-                      {o.due && (
-                        <span className={cn(isLate(o, data.today) && "text-destructive")}>
-                          {o.detail && ", "}{isLate(o, data.today) ? "en retard depuis le" : "pour le"} {fromIso(o.due).toLocaleDateString("fr-FR")}
-                        </span>
-                      )}
-                    </span>
+                    {o.detail && <span className="block truncate text-[13.5px] text-muted-foreground">{o.detail}</span>}
+                    {o.due && (
+                      <span className={cn("block text-[13.5px]", isLate(o, data.today) ? "text-destructive" : "text-muted-foreground")}>
+                        {isLate(o, data.today) ? "En retard depuis le" : "Pour le"} {fromIso(o.due).toLocaleDateString("fr-FR")}
+                      </span>
+                    )}
                   </span>
                   <Money amount={o.amount} className={cn("text-lg", d.color)} />
                 </button>
