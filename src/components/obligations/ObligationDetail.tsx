@@ -27,7 +27,7 @@ const statusLabels: Record<string, string> = {
   active: "Actif",
   partially_paid: "Partiellement payé",
   settled: "Réglé",
-  cancelled: "Annulé",
+  cancelled: "Retiré",
 };
 
 const ObligationDetail = ({ obligation: ob, onBack }: Props) => {
@@ -76,10 +76,7 @@ const ObligationDetail = ({ obligation: ob, onBack }: Props) => {
       </div>
 
       {/* Info card */}
-      <div className={cn(
-        "rounded-xl border p-4 space-y-3",
-        isCreance ? "border-l-4 border-l-emerald-500 border-border" : "border-l-4 border-l-destructive border-border"
-      )}>
+      <div className="space-y-3">
         <div className="flex justify-between items-start">
           <div>
             <p className="text-xs text-muted-foreground">{isCreance ? "On me doit" : "Je dois"}</p>
@@ -169,9 +166,9 @@ const ObligationDetail = ({ obligation: ob, onBack }: Props) => {
         {payments.length === 0 ? (
           <p className="text-xs text-muted-foreground text-center py-6">Aucun paiement enregistré</p>
         ) : (
-          <div className="space-y-2">
+          <div className="divide-y divide-border">
             {payments.map(p => (
-              <div key={p.id} className="rounded-lg border border-border bg-card p-3 flex items-center justify-between">
+              <div key={p.id} className="py-3 flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium">{formatXAF(p.amount)}</p>
                   <p className="text-[11px] text-muted-foreground">

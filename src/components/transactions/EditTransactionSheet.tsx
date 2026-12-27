@@ -102,12 +102,12 @@ const EditTransactionSheet = ({ open, onOpenChange, transaction }: EditTransacti
         </SheetHeader>
 
         <div className="space-y-4 pb-6">
-          <div className="flex rounded-xl bg-muted p-1 gap-1">
+          <div className="flex overflow-hidden rounded-xl bg-muted">
             <button
               onClick={() => { setType("expense"); setCategoryId(""); }}
               className={cn(
-                "flex-1 rounded-lg py-2 text-sm font-medium transition-all",
-                type === "expense" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
+                "min-h-11 flex-1 py-2 text-sm font-medium transition-all",
+                type === "expense" ? "bg-primary text-primary-foreground" : "text-muted-foreground"
               )}
             >
               Dépense
@@ -115,8 +115,8 @@ const EditTransactionSheet = ({ open, onOpenChange, transaction }: EditTransacti
             <button
               onClick={() => { setType("income"); setCategoryId(""); }}
               className={cn(
-                "flex-1 rounded-lg py-2 text-sm font-medium transition-all",
-                type === "income" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
+                "min-h-11 flex-1 py-2 text-sm font-medium transition-all",
+                type === "income" ? "bg-primary text-primary-foreground" : "text-muted-foreground"
               )}
             >
               Revenu

@@ -1,5 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { ensureCategory } from "@/lib/ensure-category";
+import { settlementEntry } from "@/lib/settlement";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Obligation, ObligationPayment, ObligationType, ObligationConfidence } from "@/lib/obligation-types";
 
@@ -80,6 +82,18 @@ export const useLogObligationPayment = () => {
     }) => {
       const { obligation, amount, payment_date, payment_method_id, notes } = params;
 
+      // Lu avant toute écriture : en cas d'échec, rien n'est enregistré à moitié.
+      let charge: { name: string; category_id: string | null } | null = null;
+      if (obligation.linked_fixed_charge_id) {
+        const { data, error } = await supabase
+          .from("fixed_charges")
+          .select("name, category_id")
+          .eq("id", obligation.linked_fixed_charge_id)
+          .maybeSingle();
+        if (error) throw error;
+        charge = data;
+      }
+
       // 1. Create payment record
       const { error: payError } = await supabase.from("obligation_payments").insert([{
         obligation_id: obligation.id,
@@ -101,42 +115,16 @@ export const useLogObligationPayment = () => {
         .eq("id", obligation.id);
       if (upError) throw upError;
 
-      // 3. Ensure category exists, then create transaction
-      const catName = obligation.type === "creance" ? "Remboursement reçu" : "Remboursement dette";
-      const catType = obligation.type === "creance" ? "Income" : "Expense";
-
-      let { data: cats } = await supabase
-        .from("categories")
-        .select("id")
-        .eq("user_id", user!.id)
-        .eq("name", catName)
-        .limit(1);
-
-      let categoryId: string;
-      if (cats && cats.length > 0) {
-        categoryId = cats[0].id;
-      } else {
-        const { data: newCat, error: catErr } = await supabase
-          .from("categories")
-          .insert([{
-            user_id: user!.id,
-            name: catName,
-            type: catType,
-            nature: "Essential" as const,
-            color: obligation.type === "creance" ? "emerald" : "red",
-          }])
-          .select("id")
-          .single();
-        if (catErr) throw catErr;
-        categoryId = newCat.id;
-      }
+      // 3. Le mouvement porte le nom et la rubrique de ce qui est payé
+      const entry = settlementEntry(obligation, charge);
+      const categoryId = entry.categoryId ?? (await ensureCategory(user!.id, entry.category!));
 
       const txAmount = obligation.type === "creance" ? amount : -amount;
       const { error: txErr } = await supabase.from("transactions").insert([{
         user_id: user!.id,
         category_id: categoryId,
         amount: txAmount,
-        label: `${catName} — ${obligation.person_name}`,
+        label: entry.label,
         date: payment_date,
         payment_method_id,
       }]);

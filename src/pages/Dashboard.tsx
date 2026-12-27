@@ -169,7 +169,7 @@ const Dashboard = () => {
               Ajoutez votre revenu du mois pour voir votre reste à vivre.
             </p>
           ) : (
-            <div className="flex items-center justify-between rounded-xl border border-border bg-card p-4">
+            <div className="flex items-center justify-between rounded-xl bg-card p-4">
               <span className="text-sm text-muted-foreground">Reste à vivre par jour</span>
               <Money amount={resteAVivre} className={cn("text-xl", resteAVivre < 0 && "text-destructive")} />
             </div>

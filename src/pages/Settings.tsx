@@ -88,7 +88,7 @@ const Settings = () => {
     <div className="px-4 pt-6 pb-24 space-y-5">
       <h1 className="text-xl font-bold font-display">Profil</h1>
 
-      <div className="rounded-2xl bg-card border border-border p-5 space-y-4">
+      <div className="rounded-2xl bg-card p-5 space-y-4">
         <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
             <User className="h-6 w-6" />
@@ -133,7 +133,7 @@ const Settings = () => {
 
       {/* Recurring transactions */}
       {recurrings.length > 0 && (
-        <div className="rounded-2xl bg-card border border-border overflow-hidden">
+        <div className="rounded-2xl bg-card overflow-hidden">
           <div className="px-5 py-3 border-b border-border">
             <h2 className="text-sm font-bold font-display flex items-center gap-2">
               <Repeat className="h-4 w-4 text-primary" />
@@ -175,7 +175,7 @@ const Settings = () => {
       )}
 
       {/* Notifications */}
-      <div className="rounded-2xl bg-card border border-border overflow-hidden divide-y divide-border">
+      <div className="rounded-2xl bg-card overflow-hidden divide-y divide-border">
         <button
           onClick={() => navigate("/notification-settings")}
           className="flex items-center justify-between w-full px-5 py-4 text-left hover:bg-muted/50 transition-colors"
@@ -189,7 +189,7 @@ const Settings = () => {
       </div>
 
       {/* Categories */}
-      <div className="rounded-2xl bg-card border border-border overflow-hidden divide-y divide-border">
+      <div className="rounded-2xl bg-card overflow-hidden divide-y divide-border">
         <button
           onClick={() => navigate("/categories?type=expense")}
           className="flex items-center justify-between w-full px-5 py-4 text-left hover:bg-muted/50 transition-colors"
@@ -213,7 +213,7 @@ const Settings = () => {
       </div>
 
       {/* Data management */}
-      <div className="rounded-2xl bg-card border border-border overflow-hidden divide-y divide-border">
+      <div className="rounded-2xl bg-card overflow-hidden divide-y divide-border">
         <div className="px-5 py-3 border-b border-border">
           <h2 className="text-sm font-bold font-display">Gestion des données</h2>
         </div>

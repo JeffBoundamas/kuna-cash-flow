@@ -104,7 +104,7 @@ const EditTontineSheet = ({ open, onOpenChange, tontine, onDeleted }: Props) => 
           </div>
 
           {showWarning && (
-            <div className="flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 p-3">
+            <div className="flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 p-3">
               <AlertTriangle className="h-4 w-4 text-amber-600 flex-shrink-0 mt-0.5" />
               <p className="text-xs text-amber-700 dark:text-amber-400">
                 Attention : modifier ces paramètres affectera les prochains cycles uniquement.

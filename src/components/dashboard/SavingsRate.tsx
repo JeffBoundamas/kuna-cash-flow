@@ -17,7 +17,7 @@ const SavingsRate = ({ monthlyIncome, monthlySavings }: SavingsRateProps) => {
   };
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4 animate-fade-in" style={{ animationDelay: "0.1s" }}>
+    <div className="rounded-xl bg-card p-4 animate-fade-in" style={{ animationDelay: "0.1s" }}>
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
           <TrendingUp className="h-3.5 w-3.5" />

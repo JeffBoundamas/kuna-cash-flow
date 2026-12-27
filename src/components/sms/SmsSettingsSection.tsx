@@ -70,7 +70,7 @@ const SmsSettingsSection = () => {
   if (isLoading) return null;
 
   return (
-    <div className="rounded-2xl bg-card border border-border overflow-hidden">
+    <div className="rounded-2xl bg-card overflow-hidden">
       <div className="px-5 py-3 border-b border-border">
         <h2 className="text-sm font-bold font-display flex items-center gap-2">
           <MessageSquare className="h-4 w-4 text-primary" />

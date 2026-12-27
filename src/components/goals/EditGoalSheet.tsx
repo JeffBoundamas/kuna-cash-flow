@@ -145,7 +145,7 @@ const EditGoalSheet = ({ open, onOpenChange, goal }: Props) => {
           </div>
 
           {autoContribute && (
-            <div className="space-y-3 pl-3 border-l-2 border-primary/20">
+            <div className="space-y-3 pl-3">
               <div>
                 <Label>Montant par mois (FCFA)</Label>
                 <Input

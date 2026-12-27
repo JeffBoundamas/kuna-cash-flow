@@ -223,7 +223,7 @@ const SmsImport = () => {
       </div>
 
       {/* Paste area */}
-      <div className="rounded-2xl bg-card border border-border p-4 space-y-3">
+      <div className="rounded-2xl bg-card p-4 space-y-3">
         <label className="text-sm font-medium flex items-center gap-2">
           <MessageSquare className="h-4 w-4 text-primary" />
           Collez le contenu du SMS ici
@@ -428,7 +428,7 @@ const SmsImport = () => {
       {imports.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-sm font-bold font-display">Historique des imports</h2>
-          <div className="rounded-2xl bg-card border border-border overflow-hidden divide-y divide-border">
+          <div className="rounded-2xl bg-card overflow-hidden divide-y divide-border">
             {imports.slice(0, 20).map(imp => {
               const TypeIcon = typeIcons[imp.parsed_type] || MessageSquare;
               const isIncome = imp.parsed_type === "transfer_in";

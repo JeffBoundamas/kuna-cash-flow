@@ -82,7 +82,7 @@ const OnboardingFlow = ({ onComplete }: OnboardingFlowProps) => {
 
 const WelcomeStep = () => (
   <div className="text-center space-y-6">
-    <img src={kunaLogo} alt={BRAND_NAME} className="h-20 w-20 mx-auto drop-shadow-md" />
+    <img src={kunaLogo} alt={BRAND_NAME} className="h-20 w-20 mx-auto" />
     <div className="space-y-2">
       <h1 className="text-2xl font-bold font-display">Bienvenue sur {BRAND_NAME}</h1>
       <p className="text-muted-foreground leading-relaxed">
@@ -121,7 +121,7 @@ const BudgetStep = () => (
         { emoji: "🎉", title: "Désirs (30%)", desc: "Loisirs, restaurants, shopping" },
         { emoji: "💰", title: "Épargne (20%)", desc: "Objectifs, fonds d'urgence" },
       ].map(({ emoji, title, desc }) => (
-        <div key={title} className="flex items-start gap-3 p-3 rounded-xl bg-card border border-border">
+        <div key={title} className="flex items-start gap-3 p-3 rounded-xl bg-card">
           <span className="text-2xl">{emoji}</span>
           <div>
             <p className="font-medium text-sm">{title}</p>
@@ -150,7 +150,7 @@ const TransactionStep = () => (
         { emoji: "🔄", title: "Récurrents", desc: "Programmez loyer, abonnements, salaire…" },
         { emoji: "📊", title: "Rapports", desc: "Visualisez où va votre argent chaque mois" },
       ].map(({ emoji, title, desc }) => (
-        <div key={title} className="flex items-start gap-3 p-3 rounded-xl bg-card border border-border">
+        <div key={title} className="flex items-start gap-3 p-3 rounded-xl bg-card">
           <span className="text-2xl">{emoji}</span>
           <div>
             <p className="font-medium text-sm">{title}</p>

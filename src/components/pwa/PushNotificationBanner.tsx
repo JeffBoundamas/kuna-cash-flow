@@ -53,8 +53,8 @@ const PushNotificationBanner = () => {
 
   return (
     <div className="fixed top-16 left-4 right-4 z-50 mx-auto max-w-lg animate-in slide-in-from-top-4 duration-300">
-      <div className="rounded-2xl bg-card border border-accent/30 p-4 shadow-lg flex items-center gap-3">
-        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
+      <div className="rounded-2xl bg-card p-4 shadow-lg flex items-center gap-3">
+        <div className="flex-shrink-0 text-accent">
           <BellRing className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">

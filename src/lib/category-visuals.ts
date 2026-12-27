@@ -37,6 +37,7 @@ const ICONS: [RegExp, LucideIcon][] = [
   [/salaire/, Briefcase],
   [/freelance/, Laptop],
   [/rembours/, Undo2],
+  [/reglement/, Receipt],
   [/argent/, HandCoins],
 ];
 

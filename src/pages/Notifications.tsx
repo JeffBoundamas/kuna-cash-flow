@@ -85,21 +85,21 @@ const NotificationsPage = () => {
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 100 }}
-                className={`relative rounded-xl border p-4 cursor-pointer transition-colors ${
+                className={`relative -mx-4 border-b border-border px-4 py-4 cursor-pointer transition-colors ${
                   !n.is_read
-                    ? "bg-accent/5 border-accent/20"
-                    : "bg-card border-border"
+                    ? "bg-card"
+                    : ""
                 }`}
                 onClick={() => handleTap(n)}
               >
                 <div className="flex gap-3">
                   <div
-                    className={`flex-shrink-0 h-10 w-10 rounded-full flex items-center justify-center ${
+                    className={`flex-shrink-0 pt-0.5 ${
                       isGold
-                        ? "bg-gold/15 text-gold"
+                        ? "text-gold"
                         : isLate
-                        ? "bg-destructive/10 text-destructive"
-                        : "bg-primary/10 text-primary"
+                        ? "text-destructive"
+                        : "text-primary"
                     }`}
                   >
                     <Icon className="h-5 w-5" />

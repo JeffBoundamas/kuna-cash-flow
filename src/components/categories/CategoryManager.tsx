@@ -121,7 +121,7 @@ const CategoryManager = ({ filterType }: Props) => {
           return (
             <div
               key={cat.id}
-              className="flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3"
+              className="flex items-center justify-between rounded-xl bg-card px-4 py-3"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <span className={cn("h-3 w-3 rounded-full flex-shrink-0", cc.bg)} />

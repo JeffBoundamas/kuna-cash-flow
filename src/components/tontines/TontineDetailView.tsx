@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from "react";
-import { ArrowLeft, Trash2, HandCoins, Gift, TrendingUp, Clock, CalendarCheck, Pencil, Users } from "lucide-react";
+import { ArrowLeft, HandCoins, Gift, Pencil, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatXAF } from "@/lib/currency";
 import { useTontineMembers, useTontinePayments, useDeleteTontine } from "@/hooks/use-tontines";
@@ -99,12 +99,10 @@ const TontineDetailView = ({ tontine, onBack }: Props) => {
         animate={{ opacity: 1, scale: 1 }}
         className="mx-4"
       >
-        <Card className="p-5 text-center border-gold/30 bg-gradient-to-br from-gold-muted to-gold-muted/30 overflow-hidden relative">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-gold/5 rounded-full -translate-y-8 translate-x-8" />
-          <div className="absolute bottom-0 left-0 w-16 h-16 bg-gold/5 rounded-full translate-y-6 -translate-x-6" />
-          <p className="text-xs text-muted-foreground relative z-10">Pot total</p>
-          <p className="text-3xl font-bold font-display text-gold relative z-10">{formatXAF(potAmount)}</p>
-          <p className="text-xs text-muted-foreground mt-1 relative z-10">
+        <Card className="p-5 text-center bg-gold-muted">
+          <p className="text-xs text-muted-foreground">Pot total</p>
+          <p className="text-3xl font-bold font-display text-gold">{formatXAF(potAmount)}</p>
+          <p className="text-xs text-muted-foreground mt-1">
             {tontine.total_members} × {formatXAF(tontine.contribution_amount)}
           </p>
         </Card>
@@ -113,13 +111,13 @@ const TontineDetailView = ({ tontine, onBack }: Props) => {
       {/* Timeline */}
       <div className="px-4">
         <h2 className="text-sm font-semibold font-display text-muted-foreground mb-2">Ordre de passage</h2>
-        <Card className="p-3 pt-8 border-border/50">
+        <div className={cn(isMyTurn && "pt-8")}>
           <TontineTimeline
             members={members}
             currentCycle={tontine.current_cycle}
             onMemberTap={(m) => setSelectedMember(m)}
           />
-        </Card>
+        </div>
         <Button
           variant="ghost"
           size="sm"
@@ -131,35 +129,22 @@ const TontineDetailView = ({ tontine, onBack }: Props) => {
         </Button>
       </div>
 
-      {/* Stats row */}
-      <div className="px-4 grid grid-cols-3 gap-2">
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-          <Card className="p-3 text-center border-border/50">
-            <TrendingUp className="h-4 w-4 text-primary mx-auto mb-1" />
-            <p className="text-[10px] text-muted-foreground">Versé</p>
-            <p className="text-sm font-bold font-display">{formatXAF(totalContributed)}</p>
-          </Card>
-        </motion.div>
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
-          <Card className="p-3 text-center border-border/50">
-            <Clock className="h-4 w-4 text-muted-foreground mx-auto mb-1" />
-            <p className="text-[10px] text-muted-foreground">Restant</p>
-            <p className="text-sm font-bold font-display">{remainingCycles} tour{remainingCycles > 1 ? "s" : ""}</p>
-          </Card>
-        </motion.div>
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-          <Card className={cn("p-3 text-center border-border/50", myMember?.has_received_pot && "border-primary/30 bg-primary/5")}>
-            <CalendarCheck className={cn("h-4 w-4 mx-auto mb-1", myMember?.has_received_pot ? "text-primary" : "text-gold")} />
-            <p className="text-[10px] text-muted-foreground">Mon tour</p>
-            <p className={cn("text-xs font-bold", myMember?.has_received_pot ? "text-primary" : "text-gold")}>
-              {myPayoutInfo.label}
-            </p>
-            {myPayoutInfo.sub && (
-              <p className="text-[9px] text-muted-foreground">{myPayoutInfo.sub}</p>
-            )}
-          </Card>
-        </motion.div>
-      </div>
+      {/* Chiffres : un seul bloc, sans cadre par chiffre */}
+      <dl className="mx-4 grid grid-cols-3 divide-x divide-border">
+        <div className="pr-3">
+          <dt className="text-xs text-muted-foreground">Versé</dt>
+          <dd className="mt-0.5 font-display text-base font-bold">{formatXAF(totalContributed)}</dd>
+        </div>
+        <div className="px-3">
+          <dt className="text-xs text-muted-foreground">Restant</dt>
+          <dd className="mt-0.5 font-display text-base font-bold">{remainingCycles} tour{remainingCycles > 1 ? "s" : ""}</dd>
+        </div>
+        <div className="pl-3">
+          <dt className="text-xs text-muted-foreground">Mon tour</dt>
+          <dd className={cn("mt-0.5 font-display text-base font-bold", myMember?.has_received_pot && "text-primary")}>{myPayoutInfo.label}</dd>
+          {myPayoutInfo.sub && <dd className="text-xs text-muted-foreground">{myPayoutInfo.sub}</dd>}
+        </div>
+      </dl>
 
       {/* Progress bar */}
       {contributionPercent > 0 && (
@@ -194,51 +179,30 @@ const TontineDetailView = ({ tontine, onBack }: Props) => {
       <div className="px-4">
         <h2 className="text-sm font-semibold font-display text-muted-foreground mb-3">Historique des paiements</h2>
         {payments.length === 0 ? (
-          <Card className="p-6 text-center border-border/50">
-            <p className="text-xs text-muted-foreground">Aucun paiement enregistré</p>
-          </Card>
+          <p className="py-4 text-sm text-muted-foreground">Aucun paiement enregistré</p>
         ) : (
-          <div className="space-y-2">
-            {payments.map((p, i) => (
-              <motion.div
-                key={p.id}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.03 }}
-              >
-                <Card className={cn(
-                  "p-3 flex items-center justify-between border-l-3",
-                  p.type === "contribution"
-                    ? "border-l-destructive/60"
-                    : "border-l-primary/60"
-                )}>
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className={cn(
-                      "flex h-8 w-8 items-center justify-center rounded-full flex-shrink-0",
-                      p.type === "contribution" ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"
-                    )}>
-                      {p.type === "contribution" ? <HandCoins className="h-3.5 w-3.5" /> : <Gift className="h-3.5 w-3.5" />}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium truncate">
-                        {p.type === "contribution" ? `Cotisation — Cycle ${p.cycle_number}` : "Pot reçu 🎉"}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {new Date(p.payment_date).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}
-                        {(p.payment_method_id || p.linked_account_id) && accMap.has(p.payment_method_id || p.linked_account_id || "") && ` · ${accMap.get(p.payment_method_id || p.linked_account_id || "")!.name}`}
-                      </p>
-                    </div>
+          <ul className="divide-y divide-border">
+            {payments.map((p) => {
+              const out = p.type === "contribution";
+              const Icon = out ? HandCoins : Gift;
+              const account = accMap.get(p.payment_method_id || p.linked_account_id || "");
+              return (
+                <li key={p.id} className="flex items-center gap-3 py-3">
+                  <Icon className={cn("h-5 w-5 shrink-0", out ? "text-destructive" : "text-primary")} aria-hidden />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{out ? `Cotisation, tour ${p.cycle_number}` : "Pot reçu"}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {new Date(p.payment_date).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}
+                      {account && `, ${account.name}`}
+                    </p>
                   </div>
-                  <p className={cn(
-                    "text-sm font-semibold flex-shrink-0 ml-2",
-                    p.type === "contribution" ? "text-destructive" : "text-primary"
-                  )}>
-                    {p.type === "contribution" ? "-" : "+"}{formatXAF(p.amount)}
+                  <p className={cn("shrink-0 text-sm font-semibold", out ? "text-destructive" : "text-primary")}>
+                    {out ? "-" : "+"}{formatXAF(p.amount)}
                   </p>
-                </Card>
-              </motion.div>
-            ))}
-          </div>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
 

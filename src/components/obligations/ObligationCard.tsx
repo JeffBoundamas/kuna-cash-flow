@@ -28,15 +28,13 @@ const ObligationCard = ({ obligation: ob, onTap }: Props) => {
   const paidPercent = ob.total_amount > 0
     ? Math.round(((ob.total_amount - ob.remaining_amount) / ob.total_amount) * 100)
     : 0;
+  const isClosed = ob.status === "settled" || ob.status === "cancelled";
   const isPartial = ob.status === "partially_paid";
 
   return (
     <button
       onClick={onTap}
-      className={cn(
-        "w-full text-left rounded-xl border bg-card p-4 transition-all hover:shadow-sm active:scale-[0.99]",
-        isCreance ? "border-l-4 border-l-emerald-500 border-border" : "border-l-4 border-l-destructive border-border"
-      )}
+      className="w-full py-4 text-left transition-colors active:bg-muted"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
@@ -54,8 +52,9 @@ const ObligationCard = ({ obligation: ob, onTap }: Props) => {
             {ob.linked_savings_goal_id && (
               <Badge className="bg-emerald-100 text-emerald-700 border-0 text-[9px] h-4 px-1.5">Épargne</Badge>
             )}
+            {isClosed && <span className="text-xs text-muted-foreground">{ob.status === "settled" ? "Réglé" : "Retiré"}</span>}
             {ob.due_date && (
-              <span className={cn("text-[11px]", getDueDateColor(ob.due_date))}>
+              <span className={cn("text-xs", isClosed ? "text-muted-foreground" : getDueDateColor(ob.due_date))}>
                 Échéance : {new Date(ob.due_date).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}
               </span>
             )}
@@ -68,9 +67,9 @@ const ObligationCard = ({ obligation: ob, onTap }: Props) => {
         </div>
         <p className={cn(
           "text-sm font-bold font-display whitespace-nowrap",
-          isCreance ? "text-emerald-600" : "text-destructive"
+          isClosed ? "text-muted-foreground" : isCreance ? "text-emerald-600" : "text-destructive"
         )}>
-          {isCreance ? "+" : "-"}{formatXAF(ob.remaining_amount)}
+          {isClosed ? "" : isCreance ? "+" : "-"}{formatXAF(isClosed ? ob.total_amount : ob.remaining_amount)}
         </p>
       </div>
 

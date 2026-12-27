@@ -163,12 +163,12 @@ const QuickAddModal = ({ open, onOpenChange, initialType }: QuickAddModalProps) 
         <div className="flex flex-col gap-2.5 w-full min-w-0 overflow-hidden">
 
         {/* Type toggle */}
-        <div className="flex rounded-xl bg-muted p-1 gap-1">
+        <div className="flex overflow-hidden rounded-xl bg-muted">
           <button
             onClick={() => { setType("expense"); setCategoryId(""); }}
             className={cn(
-              "flex-1 rounded-lg py-1.5 text-sm font-medium transition-all",
-              type === "expense" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
+              "min-h-11 flex-1 py-1.5 text-sm font-medium transition-all",
+              type === "expense" ? "bg-primary text-primary-foreground" : "text-muted-foreground"
             )}
           >
             Dépense
@@ -176,8 +176,8 @@ const QuickAddModal = ({ open, onOpenChange, initialType }: QuickAddModalProps) 
           <button
             onClick={() => { setType("income"); setCategoryId(""); }}
             className={cn(
-              "flex-1 rounded-lg py-1.5 text-sm font-medium transition-all",
-              type === "income" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
+              "min-h-11 flex-1 py-1.5 text-sm font-medium transition-all",
+              type === "income" ? "bg-primary text-primary-foreground" : "text-muted-foreground"
             )}
           >
             Revenu

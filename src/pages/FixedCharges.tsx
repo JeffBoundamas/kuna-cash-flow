@@ -63,7 +63,7 @@ const FixedCharges = () => {
 
       {/* Summary card */}
       {activeCharges.length > 0 && (
-        <div className="rounded-xl border border-border bg-card p-4 space-y-2">
+        <div className="rounded-xl bg-card p-4 space-y-2">
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-muted-foreground">Ce mois</p>
             <Badge variant="secondary" className="text-xs">
@@ -97,14 +97,14 @@ const FixedCharges = () => {
           </Button>
         </div>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <div className="divide-y divide-border">
           {activeCharges.map(charge => {
             const status = isChargePayedThisPeriod(charge, obligations);
             const cat = categories.find(c => c.id === charge.category_id);
             return (
               <div
                 key={charge.id}
-                className="rounded-xl border border-border bg-card p-4 transition-all hover:shadow-sm"
+                className="py-4"
               >
                 <div className="flex items-start justify-between gap-2">
                   <button onClick={() => setEditing(charge)} className="flex-1 min-w-0 text-left">

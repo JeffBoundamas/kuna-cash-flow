@@ -86,7 +86,7 @@ const Auth = () => {
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-8">
       {/* Logo */}
       <div className="mb-8 flex flex-col items-center gap-3">
-        <img src={kunaLogo} alt={BRAND_NAME} className="h-20 w-20 drop-shadow-md" />
+        <img src={kunaLogo} alt={BRAND_NAME} className="h-20 w-20" />
         <div className="text-center">
           <h1 className="text-2xl font-bold font-display">{BRAND_NAME}</h1>
           <p className="text-sm text-muted-foreground mt-1">
@@ -97,13 +97,13 @@ const Auth = () => {
 
       {/* Toggle */}
       <div className="w-full max-w-sm">
-        <div className="flex rounded-xl bg-muted p-1 gap-1 mb-6">
+        <div className="flex overflow-hidden rounded-xl bg-muted mb-6">
           <button
             onClick={() => setMode("login")}
             className={cn(
-              "flex-1 rounded-lg py-2.5 text-sm font-medium transition-all",
+              "min-h-11 flex-1 py-2.5 text-sm font-medium transition-all",
               mode === "login"
-                ? "bg-card text-foreground shadow-sm"
+                ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground"
             )}
           >
@@ -112,9 +112,9 @@ const Auth = () => {
           <button
             onClick={() => setMode("register")}
             className={cn(
-              "flex-1 rounded-lg py-2.5 text-sm font-medium transition-all",
+              "min-h-11 flex-1 py-2.5 text-sm font-medium transition-all",
               mode === "register"
-                ? "bg-card text-foreground shadow-sm"
+                ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground"
             )}
           >

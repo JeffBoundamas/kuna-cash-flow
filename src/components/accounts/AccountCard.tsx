@@ -29,7 +29,7 @@ const AccountCard = ({ account, lastTransaction, categoryName, onTap }: AccountC
     <button
       onClick={onTap}
       className={cn(
-        "w-full rounded-2xl border bg-gradient-to-br p-4 text-left transition-all hover:shadow-md active:scale-[0.98]",
+        "w-full rounded-2xl border bg-gradient-to-br p-4 text-left transition-all active:scale-[0.98]",
         config.gradient
       )}
     >

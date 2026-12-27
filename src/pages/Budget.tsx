@@ -128,7 +128,7 @@ const BudgetPage = () => {
       ) : (
         <>
           {/* Overall progress */}
-          <div className="rounded-xl bg-card border border-border p-4 animate-fade-in">
+          <div className="rounded-xl bg-card p-4 animate-fade-in">
             <div className="flex items-center justify-between mb-2">
               <p className="text-sm font-medium">
                 {MONTH_NAMES[currentMonth]} {currentYear}
@@ -154,7 +154,7 @@ const BudgetPage = () => {
             {budgetItems.map((item, i) => (
               <div
                 key={item.id}
-                className="rounded-xl bg-card border border-border p-3 animate-fade-in"
+                className="rounded-xl bg-card p-3 animate-fade-in"
                 style={{ animationDelay: `${i * 0.05}s` }}
               >
                 <div className="flex items-center justify-between mb-1.5">

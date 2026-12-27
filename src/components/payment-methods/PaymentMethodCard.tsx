@@ -16,7 +16,7 @@ const PaymentMethodCard = ({ pm, onTap }: Props) => {
     <button
       onClick={onTap}
       className={cn(
-        "w-full rounded-2xl border bg-card p-4 text-left transition-all hover:shadow-md active:scale-[0.98]",
+        "w-full rounded-2xl bg-card p-4 text-left transition-all active:scale-[0.98]",
         !pm.is_active && "opacity-50"
       )}
     >

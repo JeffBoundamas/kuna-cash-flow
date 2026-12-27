@@ -94,7 +94,7 @@ const TontineDetailPage = () => {
       </div>
 
       {/* Pot amount */}
-      <Card className="p-4 text-center border-gold/30 bg-gold-muted">
+      <Card className="p-4 text-center bg-gold-muted">
         <p className="text-xs text-muted-foreground">Pot total</p>
         <p className="text-2xl font-bold font-display text-gold">{formatXAF(potAmount)}</p>
         <p className="text-xs text-muted-foreground mt-1">

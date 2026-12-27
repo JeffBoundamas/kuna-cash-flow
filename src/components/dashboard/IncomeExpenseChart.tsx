@@ -15,7 +15,7 @@ const IncomeExpenseChart = ({ data }: Props) => {
   if (data.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4 animate-fade-in" style={{ animationDelay: "0.2s" }}>
+    <div className="rounded-xl bg-card p-4 animate-fade-in" style={{ animationDelay: "0.2s" }}>
       <h2 className="text-sm font-semibold font-display mb-3">Revenus vs Dépenses</h2>
       <div className="h-40">
         <ResponsiveContainer width="100%" height="100%">

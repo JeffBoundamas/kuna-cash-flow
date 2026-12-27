@@ -22,7 +22,7 @@ const More = () => {
     <div className="px-4 pt-6 pb-24 space-y-4">
       <h1 className="text-xl font-bold font-display">Plus</h1>
 
-      <div className="rounded-2xl bg-card border border-border overflow-hidden divide-y divide-border">
+      <div className="rounded-2xl bg-card overflow-hidden divide-y divide-border">
         {items.map(({ to, icon: Icon, label, action }) => (
           <button
             key={to}

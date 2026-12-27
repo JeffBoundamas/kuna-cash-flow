@@ -25,8 +25,7 @@ const TontineCard = ({ tontine, members }: Props) => {
 
   return (
     <Card
-      className="p-4 cursor-pointer hover:shadow-md transition-shadow active:scale-[0.98] border-l-4"
-      style={{ borderLeftColor: isMyTurn ? "hsl(var(--gold))" : "hsl(var(--primary))" }}
+      className="p-4 cursor-pointer"
       onClick={() => navigate(`/tontines/${tontine.id}`)}
     >
       <div className="flex items-start justify-between mb-2">

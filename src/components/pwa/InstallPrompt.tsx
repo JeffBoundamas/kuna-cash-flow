@@ -51,8 +51,8 @@ const InstallPrompt = () => {
 
   return (
     <div className="fixed bottom-20 left-4 right-4 z-50 mx-auto max-w-lg animate-in slide-in-from-bottom-4 duration-300">
-      <div className="rounded-2xl bg-card border border-border p-4 shadow-lg flex items-center gap-3">
-        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+      <div className="rounded-2xl bg-card p-4 shadow-lg flex items-center gap-3">
+        <div className="flex-shrink-0 text-primary">
           <Download className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">

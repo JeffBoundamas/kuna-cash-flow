@@ -45,7 +45,7 @@ const NotificationSettings = () => {
         <h1 className="text-xl font-bold font-display">Notifications</h1>
       </div>
 
-      <div className="rounded-2xl bg-card border border-border overflow-hidden">
+      <div className="rounded-2xl bg-card overflow-hidden">
         <div className="px-5 py-3 border-b border-border flex items-center gap-2">
           <Bell className="h-4 w-4 text-primary" />
           <h2 className="text-sm font-bold font-display">Types de notifications</h2>
@@ -73,7 +73,7 @@ const NotificationSettings = () => {
           ))}
         </div>
       </div>
-      <div className="rounded-2xl bg-card border border-border overflow-hidden">
+      <div className="rounded-2xl bg-card overflow-hidden">
         <div className="px-5 py-3 border-b border-border flex items-center gap-2">
           <MessageCircle className="h-4 w-4 text-primary" />
           <h2 className="text-sm font-bold font-display">WhatsApp</h2>

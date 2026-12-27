@@ -91,24 +91,24 @@ const GoalsPage = () => {
             <div
               key={goal.id}
               className={cn(
-                "rounded-2xl border p-4 animate-fade-in",
+                "rounded-2xl p-4 animate-fade-in",
                 isComplete
-                  ? "bg-emerald-light border-emerald-dark/30"
+                  ? "bg-emerald-light"
                   : goal.is_emergency_fund
-                    ? "bg-gold-muted border-accent/30"
-                    : "bg-card border-border"
+                    ? "bg-gold-muted"
+                    : "bg-card"
               )}
               style={{ animationDelay: `${i * 0.1}s` }}
             >
               <div className="flex items-start gap-3">
                 <div
                   className={cn(
-                    "flex h-10 w-10 items-center justify-center rounded-xl flex-shrink-0",
+                    "flex-shrink-0 pt-0.5",
                     isComplete
-                      ? "bg-emerald-dark text-white"
+                      ? "text-emerald-dark"
                       : goal.is_emergency_fund
-                        ? "bg-accent text-accent-foreground"
-                        : "bg-primary/10 text-primary"
+                        ? "text-accent"
+                        : "text-primary"
                   )}
                 >
                   <Icon className="h-5 w-5" />
@@ -156,7 +156,7 @@ const GoalsPage = () => {
 
               {/* Monthly suggestion + projection */}
               {!isComplete && (
-                <div className="mt-3 rounded-lg bg-background p-2.5 text-xs space-y-1">
+                <div className="mt-3 text-xs space-y-1">
                   <p className="text-muted-foreground">
                     Épargnez{" "}
                     <span className="font-bold text-foreground">{formatXAF(monthlyNeeded)}</span>
@@ -209,7 +209,7 @@ const GoalsPage = () => {
       )}
 
       {/* Emergency Fund Info */}
-      <div className="rounded-xl border border-border bg-card p-4 animate-fade-in" style={{ animationDelay: "0.3s" }}>
+      <div className="rounded-xl bg-card p-4 animate-fade-in" style={{ animationDelay: "0.3s" }}>
         <h3 className="text-sm font-bold font-display mb-2">💡 Matelas de Sécurité</h3>
         <p className="text-xs text-muted-foreground leading-relaxed">
           Votre fonds d'urgence devrait couvrir <span className="font-semibold text-foreground">3 à 6 mois</span> de

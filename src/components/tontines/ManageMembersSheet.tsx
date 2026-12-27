@@ -88,8 +88,8 @@ const SortableMemberRow = ({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "flex flex-col gap-2 rounded-lg border p-3",
-        isLocked ? "bg-muted/50 border-muted opacity-60" : "border-border bg-card"
+        "flex flex-col gap-2 rounded-lg p-3",
+        isLocked ? "bg-muted/50 opacity-60" : "bg-card"
       )}
     >
       <div className="flex items-center gap-2">

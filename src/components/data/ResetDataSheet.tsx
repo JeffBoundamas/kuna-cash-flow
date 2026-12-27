@@ -61,7 +61,7 @@ const ResetDataSheet = ({ open, onOpenChange }: Props) => {
         <div className="space-y-4 mt-4">
           {step === 1 && (
             <>
-              <div className="rounded-lg bg-destructive/10 border border-destructive/20 p-4 space-y-2">
+              <div className="rounded-lg bg-destructive/10 p-4 space-y-2">
                 <div className="flex items-start gap-2">
                   <AlertTriangle className="h-5 w-5 text-destructive flex-shrink-0 mt-0.5" />
                   <div>

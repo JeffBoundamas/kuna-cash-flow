@@ -29,7 +29,7 @@ const AccountMonthlySummary = ({ transactions }: Props) => {
   const net = income - expenses;
 
   return (
-    <div className="rounded-xl border bg-card p-3">
+    <div className="rounded-xl bg-card p-3">
       <p className="text-xs font-medium text-muted-foreground mb-2">Résumé du mois</p>
       <div className="grid grid-cols-3 gap-2">
         <div className="text-center">

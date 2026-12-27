@@ -13,7 +13,7 @@ const SplashScreen = () => (
       <motion.img
         src={kunaLogo}
         alt={BRAND_NAME}
-        className="h-24 w-24 drop-shadow-lg"
+        className="h-24 w-24"
         animate={{ y: [0, -8, 0] }}
         transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
       />

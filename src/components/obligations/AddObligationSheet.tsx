@@ -70,11 +70,11 @@ const AddObligationSheet = ({ open, onOpenChange, defaultType = "creance" }: Pro
         </SheetHeader>
         <div className="space-y-4 mt-4">
           {/* Type toggle */}
-          <div className="flex rounded-xl bg-muted p-1 gap-1">
+          <div className="flex overflow-hidden rounded-xl bg-muted">
             <button
               onClick={() => setType("creance")}
               className={cn(
-                "flex-1 rounded-lg py-2 text-sm font-medium transition-colors",
+                "min-h-11 flex-1 py-2 text-sm font-medium transition-colors",
                 type === "creance" ? "bg-emerald-600 text-white" : "text-muted-foreground"
               )}
             >
@@ -83,7 +83,7 @@ const AddObligationSheet = ({ open, onOpenChange, defaultType = "creance" }: Pro
             <button
               onClick={() => setType("engagement")}
               className={cn(
-                "flex-1 rounded-lg py-2 text-sm font-medium transition-colors",
+                "min-h-11 flex-1 py-2 text-sm font-medium transition-colors",
                 type === "engagement" ? "bg-destructive text-destructive-foreground" : "text-muted-foreground"
               )}
             >

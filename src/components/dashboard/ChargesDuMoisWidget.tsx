@@ -39,7 +39,7 @@ const ChargesDuMoisWidget = () => {
   return (
     <button
       onClick={() => navigate("/fixed-charges")}
-      className="rounded-xl border border-border bg-card p-4 space-y-2 animate-fade-in text-left w-full hover:shadow-sm transition-shadow"
+      className="rounded-xl bg-card p-4 space-y-2 animate-fade-in text-left w-full transition-shadow"
       style={{ animationDelay: "0.1s" }}
     >
       <div className="flex items-center gap-2 mb-1">

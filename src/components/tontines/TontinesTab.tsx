@@ -21,7 +21,7 @@ const TontineListCard = ({ tontine, onTap }: { tontine: Tontine; onTap: () => vo
   return (
     <button
       onClick={onTap}
-      className="w-full text-left rounded-xl border border-border bg-card p-4 shadow-sm hover:shadow-md transition-all active:scale-[0.98] animate-fade-in"
+      className="w-full text-left rounded-xl bg-card p-4 transition-all active:scale-[0.98] animate-fade-in"
     >
       <div className="flex items-start justify-between mb-2">
         <div>
@@ -63,7 +63,7 @@ const TontineListCard = ({ tontine, onTap }: { tontine: Tontine; onTap: () => vo
                 className={cn(
                   "rounded-full transition-all flex items-center justify-center",
                   isCurrent
-                    ? "h-3.5 w-3.5 bg-primary shadow-sm shadow-primary/40 animate-pulse"
+                    ? "h-3.5 w-3.5 bg-primary"
                     : isPast
                     ? "h-2.5 w-2.5 bg-muted-foreground/40"
                     : "h-2.5 w-2.5 border border-border bg-card",
@@ -112,7 +112,7 @@ const TontinesTab = () => {
     <div className="px-4 pt-4 pb-24 space-y-4">
       {/* Summary card */}
       {activeTontines.length > 0 && (
-        <div className="rounded-xl border border-gold/30 bg-gold-muted p-4 animate-fade-in">
+        <div className="rounded-xl bg-gold-muted p-4 animate-fade-in">
           <div className="flex items-center gap-2 mb-1">
             <PiggyBank className="h-4 w-4 text-gold" />
             <span className="text-xs font-semibold text-gold">Mes Tontines</span>
@@ -122,6 +122,13 @@ const TontinesTab = () => {
             {activeTontines.length} tontine{activeTontines.length > 1 ? "s" : ""} active{activeTontines.length > 1 ? "s" : ""}
           </p>
         </div>
+      )}
+
+      {tontines.length > 0 && (
+        <Button variant="outline" onClick={() => setShowCreate(true)} className="h-11 w-full gap-1.5">
+          <Plus className="h-4 w-4" />
+          Ajouter une tontine
+        </Button>
       )}
 
       {/* List */}
@@ -165,14 +172,6 @@ const TontinesTab = () => {
           )}
         </>
       )}
-
-      {/* FAB */}
-      <button
-        onClick={() => setShowCreate(true)}
-        className="fixed bottom-24 right-5 lg:bottom-8 lg:right-8 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-gold text-gold-foreground shadow-lg transition-transform active:scale-90"
-      >
-        <Plus className="h-6 w-6" />
-      </button>
 
       <CreateTontineSheet open={showCreate} onOpenChange={setShowCreate} />
     </div>

@@ -127,9 +127,7 @@ const Accounts = () => {
 
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: selectedPM.color + "20" }}>
-              <Icon className="h-5 w-5" style={{ color: selectedPM.color }} />
-            </div>
+            <Icon className="h-7 w-7" style={{ color: selectedPM.color }} />
             <div>
               <h1 className="text-xl font-bold font-display">{selectedPM.name}</h1>
               <div className="flex items-center gap-1.5">
@@ -217,7 +215,7 @@ const Accounts = () => {
           </button>
         </div>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <div className="divide-y divide-border">
           {sorted.map((pm) => {
             const Icon = (icons as any)[pm.icon] || (icons as any)["Wallet"];
             const lastTx = lastTxByPM[pm.id];
@@ -226,15 +224,12 @@ const Accounts = () => {
                 key={pm.id}
                 onClick={() => setSelectedPMId(pm.id)}
                 className={cn(
-                  "w-full rounded-2xl border border-border bg-card p-3 text-left hover:shadow-sm transition-all active:scale-[0.98] overflow-hidden",
+                  "w-full overflow-hidden py-3.5 text-left transition-colors active:bg-muted",
                   !pm.is_active && "opacity-50"
                 )}
               >
                 <div className="flex items-center gap-3 min-w-0 overflow-hidden">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full flex-shrink-0"
-                    style={{ backgroundColor: pm.color + "20" }}>
-                    <Icon className="h-5 w-5" style={{ color: pm.color }} />
-                  </div>
+                  <Icon className="h-6 w-6 flex-shrink-0" style={{ color: pm.color }} />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold truncate">{pm.name}</p>
                     <div className="flex items-center gap-1.5">

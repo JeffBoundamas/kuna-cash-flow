@@ -59,7 +59,7 @@ const AccountBalanceChart = ({ transactions, currentBalance, threshold }: Props)
   if (data.length === 0) return null;
 
   return (
-    <div className="rounded-xl border bg-card p-3">
+    <div className="rounded-xl bg-card p-3">
       <div className="flex items-center justify-between mb-2">
         <p className="text-xs font-medium text-muted-foreground">Évolution du solde</p>
         <ToggleGroup type="single" value={period} onValueChange={(v) => v && setPeriod(v as Period)} size="sm">

@@ -42,7 +42,7 @@ const TransactionSummary = ({ transactions, catMap, accMap }: TransactionSummary
   if (stats.count === 0) return null;
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4 space-y-4 animate-fade-in">
+    <div className="rounded-xl bg-card p-4 space-y-4 animate-fade-in">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold">Résumé</h3>
         <span className="text-[10px] text-muted-foreground">{stats.count} mouvements</span>

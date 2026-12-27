@@ -21,7 +21,7 @@ const WeekCard = ({ week }: { week: WeekSpending }) => {
     comparison(week) ??
     (week.topIndex >= 0 ? `Plus grosse journée : ${DAYS[week.topIndex]}` : "Rien de noté cette semaine.");
   return (
-    <section className="rounded-xl border border-border bg-card p-4">
+    <section className="rounded-xl bg-card p-4">
       <h2 className="text-sm font-medium text-muted-foreground font-sans">Dépenses de la semaine</h2>
       <p className="mt-0.5 text-3xl"><Money amount={week.total} unit /></p>
       <ul className="mt-5 grid grid-cols-7 gap-2">

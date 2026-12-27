@@ -33,7 +33,7 @@ const TresorerieCard = ({ totalBalance }: Props) => {
   const isNegative = tresorerieReelle < 0;
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4 space-y-2.5 animate-fade-in" style={{ animationDelay: "0.08s" }}>
+    <div className="rounded-xl bg-card p-4 space-y-2.5 animate-fade-in" style={{ animationDelay: "0.08s" }}>
       <div className="flex items-center gap-2 mb-1">
         <Landmark className="h-4 w-4 text-primary" />
         <h3 className="text-sm font-semibold font-display">Trésorerie réelle</h3>

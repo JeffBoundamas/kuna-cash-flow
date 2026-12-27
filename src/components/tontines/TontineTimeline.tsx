@@ -45,7 +45,7 @@ const TontineTimeline = ({ members, currentCycle, onMemberTap }: Props) => {
                     animate={{ opacity: 1, y: 0 }}
                     className="absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap"
                   >
-                    <span className="inline-flex items-center gap-1 rounded-full bg-gold px-2.5 py-0.5 text-[9px] font-bold text-gold-foreground shadow-md">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-gold px-2.5 py-0.5 text-[9px] font-bold text-gold-foreground">
                       <Sparkles className="h-2.5 w-2.5" />
                       Votre tour !
                     </span>
@@ -63,9 +63,9 @@ const TontineTimeline = ({ members, currentCycle, onMemberTap }: Props) => {
                     isReceived
                       ? "h-10 w-10 border-muted bg-muted text-muted-foreground"
                       : isCurrent
-                      ? "h-12 w-12 border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/30"
+                      ? "h-12 w-12 border-primary bg-primary text-primary-foreground"
                       : isMe
-                      ? "h-10 w-10 border-gold bg-gold-muted text-gold ring-2 ring-gold/40"
+                      ? "h-10 w-10 border-gold bg-gold-muted text-gold"
                       : "h-10 w-10 border-border bg-card text-muted-foreground"
                   )}
                 >
@@ -101,13 +101,13 @@ const TontineTimeline = ({ members, currentCycle, onMemberTap }: Props) => {
                     {member.member_name}
                   </p>
                   {isMe && !isCurrent && (
-                    <span className="text-[9px] text-gold font-semibold">⭐ Moi</span>
+                    <span className="block text-[10px] text-gold font-semibold">Moi</span>
                   )}
                   {isCurrent && !isMe && (
-                    <span className="text-[9px] text-primary font-semibold">En cours</span>
+                    <span className="block text-[10px] text-primary font-semibold">En cours</span>
                   )}
                   {isReceived && (
-                    <span className="text-[9px] text-muted-foreground">Reçu ✓</span>
+                    <span className="block text-[10px] text-muted-foreground">Reçu</span>
                   )}
                   {hasPhone && !isReceived && !isCurrent && (
                     <span className="text-[8px] text-[#25D366]">📱</span>

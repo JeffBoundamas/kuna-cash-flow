@@ -14,8 +14,6 @@ const HomeDonut = (p: HomeProps) => {
   const [selected, setSelected] = useState<string | null>(null);
   const slice = p.slices.find((s) => s.key === selected);
   const shown = slice?.amount ?? p.spent;
-  // Une seule colonne quand un montant à sept chiffres ne laisserait plus de place au nom.
-  const twoColumns = p.slices.every((s) => s.amount < 1_000_000);
 
   return (
     <>
@@ -41,17 +39,17 @@ const HomeDonut = (p: HomeProps) => {
         {p.slices.length === 0 ? (
           <p className="py-5 text-center text-[15px] text-muted-foreground">Aucune dépense notée ce mois-ci.</p>
         ) : (
-          <ul className={cn("mt-2 grid gap-x-6", twoColumns && "min-[370px]:grid-cols-2")}>
-            {p.slices.map((s, i) => (
-              <li key={s.key} className={cn(i > 0 && "border-t border-border", i === 1 && twoColumns && "min-[370px]:border-t-0")}>
+          <ul className="mt-2 divide-y divide-border">
+            {p.slices.map((s) => (
+              <li key={s.key}>
                 <button
                   onClick={() => setSelected(selected === s.key ? null : s.key)}
                   aria-pressed={selected === s.key}
-                  className="flex min-h-11 w-full items-center gap-2 text-left"
+                  className="flex min-h-11 w-full items-center gap-3 text-left"
                 >
                   <span className="h-3 w-3 flex-shrink-0 rounded-full" style={{ backgroundColor: categoryColor(s.color) }} />
-                  <span className="min-w-0 flex-1 text-sm leading-tight">{s.name}</span>
-                  <Money amount={s.amount} className="text-base" />
+                  <span className="min-w-0 flex-1 text-base leading-tight">{s.name}</span>
+                  <Money amount={s.amount} className="flex-shrink-0 text-lg" />
                 </button>
               </li>
             ))}

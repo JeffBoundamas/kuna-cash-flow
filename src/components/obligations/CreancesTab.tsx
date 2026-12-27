@@ -58,12 +58,12 @@ const CreancesTab = () => {
   return (
     <div className="px-4 pt-4 pb-24 space-y-4">
       {/* Sub-tab toggle */}
-      <div className="flex rounded-xl bg-muted p-1 gap-1">
+      <div className="flex overflow-hidden rounded-xl bg-muted">
         <button
           onClick={() => setSubTab("creance")}
           className={cn(
-            "flex-1 rounded-lg py-2.5 text-sm font-medium transition-colors flex items-center justify-center gap-1.5",
-            subTab === "creance" ? "bg-emerald-600 text-white shadow-sm" : "text-muted-foreground"
+            "min-h-11 flex-1 py-2.5 text-sm font-medium transition-colors flex items-center justify-center gap-1.5",
+            subTab === "creance" ? "bg-emerald-600 text-white" : "text-muted-foreground"
           )}
         >
           <HandCoins className="h-4 w-4" />
@@ -72,8 +72,8 @@ const CreancesTab = () => {
         <button
           onClick={() => setSubTab("engagement")}
           className={cn(
-            "flex-1 rounded-lg py-2.5 text-sm font-medium transition-colors flex items-center justify-center gap-1.5",
-            subTab === "engagement" ? "bg-destructive text-destructive-foreground shadow-sm" : "text-muted-foreground"
+            "min-h-11 flex-1 py-2.5 text-sm font-medium transition-colors flex items-center justify-center gap-1.5",
+            subTab === "engagement" ? "bg-destructive text-destructive-foreground" : "text-muted-foreground"
           )}
         >
           <Banknote className="h-4 w-4" />
@@ -83,8 +83,8 @@ const CreancesTab = () => {
 
       {/* Summary */}
       <div className={cn(
-        "rounded-xl p-4 border",
-        subTab === "creance" ? "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-800" : "bg-red-50 border-red-200 dark:bg-red-950/30 dark:border-red-800"
+        "rounded-xl p-4",
+        subTab === "creance" ? "bg-emerald-50 dark:bg-emerald-950/30" : "bg-red-50 dark:bg-red-950/30"
       )}>
         <p className="text-xs text-muted-foreground mb-0.5">
           {subTab === "creance" ? "Total des créances actives" : "Total des engagements actifs"}
@@ -106,6 +106,13 @@ const CreancesTab = () => {
           </p>
         )}
       </div>
+
+      {(active.length > 0 || settled.length > 0) && (
+        <Button variant="outline" onClick={() => setShowAdd(true)} className="h-11 w-full gap-1.5">
+          <Plus className="h-4 w-4" />
+          {subTab === "creance" ? "Ajouter une créance" : "Ajouter un engagement"}
+        </Button>
+      )}
 
       {/* List */}
       {isLoading ? (
@@ -130,7 +137,7 @@ const CreancesTab = () => {
       ) : (
         <>
           {active.length > 0 && (
-            <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
+            <div className="divide-y divide-border">
               {active.map(o => (
                 <ObligationCard key={o.id} obligation={o} onTap={() => setSelected(o)} />
               ))}
@@ -139,10 +146,10 @@ const CreancesTab = () => {
 
           {settled.length > 0 && (
             <div>
-              <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 mt-4">
+              <p className="text-sm font-semibold font-display text-muted-foreground mb-2 mt-4">
                 Historique
               </p>
-              <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-3 opacity-60">
+              <div className="divide-y divide-border opacity-60">
                 {settled.map(o => (
                   <ObligationCard key={o.id} obligation={o} onTap={() => setSelected(o)} />
                 ))}
@@ -151,17 +158,6 @@ const CreancesTab = () => {
           )}
         </>
       )}
-
-      {/* FAB */}
-      <button
-        onClick={() => setShowAdd(true)}
-        className={cn(
-          "fixed bottom-24 right-5 lg:bottom-8 lg:right-8 z-30 flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition-transform active:scale-90",
-          subTab === "creance" ? "bg-emerald-600 text-white" : "bg-destructive text-destructive-foreground"
-        )}
-      >
-        <Plus className="h-6 w-6" />
-      </button>
 
       <AddObligationSheet
         open={showAdd}
