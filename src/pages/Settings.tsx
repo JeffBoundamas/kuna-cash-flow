@@ -10,7 +10,6 @@ import { usePaymentMethodsWithBalance } from "@/hooks/use-payment-methods-with-b
 import { toast } from "@/hooks/use-toast";
 import { formatXAF } from "@/lib/currency";
 import ExportCSVSheet from "@/components/data/ExportCSVSheet";
-import ExportPDFSheet from "@/components/data/ExportPDFSheet";
 import ImportCSVSheet from "@/components/data/ImportCSVSheet";
 import ResetDataSheet from "@/components/data/ResetDataSheet";
 import SmsSettingsSection from "@/components/sms/SmsSettingsSection";
@@ -22,7 +21,6 @@ const Settings = () => {
   const [phone, setPhone] = useState("");
   const [savingPhone, setSavingPhone] = useState(false);
   const [showExportCSV, setShowExportCSV] = useState(false);
-  const [showExportPDF, setShowExportPDF] = useState(false);
   const [showImportCSV, setShowImportCSV] = useState(false);
   const [showReset, setShowReset] = useState(false);
 
@@ -230,12 +228,12 @@ const Settings = () => {
           <ChevronRight className="h-4 w-4 text-muted-foreground" />
         </button>
         <button
-          onClick={() => setShowExportPDF(true)}
+          onClick={() => navigate("/report")}
           className="flex items-center justify-between w-full px-5 py-4 text-left hover:bg-muted/50 transition-colors"
         >
           <div className="flex items-center gap-3">
             <FileText className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm font-medium">Résumé mensuel PDF</span>
+            <span className="text-sm font-medium">Rapport du mois (PDF)</span>
           </div>
           <ChevronRight className="h-4 w-4 text-muted-foreground" />
         </button>
@@ -274,7 +272,6 @@ const Settings = () => {
       </Button>
 
       <ExportCSVSheet open={showExportCSV} onOpenChange={setShowExportCSV} />
-      <ExportPDFSheet open={showExportPDF} onOpenChange={setShowExportPDF} />
       <ImportCSVSheet open={showImportCSV} onOpenChange={setShowImportCSV} />
       <ResetDataSheet open={showReset} onOpenChange={setShowReset} />
     </div>

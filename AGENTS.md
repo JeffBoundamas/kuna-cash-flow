@@ -12,3 +12,5 @@
 - Compte d'une opération : `payment_method_id ?? account_id` (`account_id` est l'ancien champ). Dates « AAAA-MM-JJ » : passer par `src/lib/dates.ts`, jamais par `new Date(iso)`.
 - Les transferts internes ne comptent ni en dépense ni en revenu (`withoutTransfers`).
 - Essai sans compte (`/essai`, données dans `src/lib/demo.ts`) : en mémoire seulement, aucun appel à la base. Ne jamais proposer de charger des données de test dans un vrai compte.
+- Rapport : `src/lib/report-data.ts` (totaux) et `src/lib/report-pdf.ts` (mise en page) sont copiés tels quels dans le projet Jarvis (`src/lib/jarvis/kuna-rapport/`), qui envoie le même PDF par WhatsApp à partir de l'action `rapport` d'`assistant-whatsapp`. Modifier les deux copies ensemble.
+- Une notification ouvre l'élément concerné (`src/lib/notification-target.ts`) ; tout nouveau type doit y avoir sa destination.

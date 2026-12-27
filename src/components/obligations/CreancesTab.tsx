@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Plus, HandCoins, Banknote } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatXAF } from "@/lib/currency";
@@ -11,8 +12,18 @@ import AddObligationSheet from "./AddObligationSheet";
 import type { Obligation, ObligationType } from "@/lib/obligation-types";
 
 const CreancesTab = () => {
-  const [subTab, setSubTab] = useState<ObligationType>("creance");
-  const [selected, setSelected] = useState<Obligation | null>(null);
+  // Une notification ouvre directement la créance ou la dette : ?type=engagement&dette=<id>
+  const [params, setParams] = useSearchParams();
+  const [subTab, setSubTab] = useState<ObligationType>(params.get("type") === "engagement" ? "engagement" : "creance");
+  const [selectedId, setSelectedId] = useState<string | null>(params.get("dette"));
+  const setSelected = (o: Obligation) => setSelectedId(o.id);
+  const closeDetail = () => {
+    setSelectedId(null);
+    if (!params.has("dette")) return;
+    const next = new URLSearchParams(params);
+    next.delete("dette");
+    setParams(next, { replace: true });
+  };
   const [showAdd, setShowAdd] = useState(false);
   const { data: obligations = [], isLoading } = useObligations();
 
@@ -38,11 +49,10 @@ const CreancesTab = () => {
     return groups;
   }, [active, subTab]);
 
-  // Use fresh data from query instead of stale selected snapshot
-  const freshSelected = selected ? obligations.find(o => o.id === selected.id) ?? selected : null;
+  const freshSelected = selectedId ? obligations.find(o => o.id === selectedId) : undefined;
 
   if (freshSelected) {
-    return <ObligationDetail obligation={freshSelected} onBack={() => setSelected(null)} />;
+    return <ObligationDetail obligation={freshSelected} onBack={closeDetail} />;
   }
 
   return (

@@ -38,6 +38,7 @@ const Corps = z.discriminatedUnion("action", [
   z.object({ ...base, action: z.literal("moyen"), ids: z.array(z.string().uuid()).min(1).max(10), moyen: z.string().min(1).max(80) }),
   z.object({ ...base, action: z.literal("annuler"), ids: z.array(z.string().uuid()).min(1).max(10) }),
   z.object({ ...base, action: z.literal("consulter"), debut: jour, fin: jour }),
+  z.object({ ...base, action: z.literal("rapport"), debut: jour, fin: jour }),
   z.object({ ...base, action: z.literal("lire"), ids: z.array(z.string().uuid()).max(20) }),
   z.object({
     ...base,
@@ -88,8 +89,8 @@ async function envoiConfirme(source: string, corps: string, preuve: string): Pro
   }
 }
 
-interface Categorie { id: string; name: string; type: "Income" | "Expense" }
-interface Moyen { id: string; name: string; method_type: string; is_active: boolean }
+interface Categorie { id: string; name: string; type: "Income" | "Expense"; color: string | null }
+interface Moyen { id: string; name: string; method_type: string; is_active: boolean; initial_balance: number }
 interface Ligne { id: string; amount: number; label: string; date: string; category_id: string; payment_method_id: string | null; account_id: string | null }
 const COLONNES = "id, amount, label, date, category_id, payment_method_id, account_id";
 
@@ -136,8 +137,8 @@ Deno.serve(async (req) => {
     }
 
     const [{ data: cats, error: eCat }, { data: moys, error: eMoy }] = await Promise.all([
-      db.from("categories").select("id, name, type").eq("user_id", userId).order("name").order("id").limit(500),
-      db.from("payment_methods").select("id, name, method_type, is_active").eq("user_id", userId).order("sort_order").limit(100),
+      db.from("categories").select("id, name, type, color").eq("user_id", userId).order("name").order("id").limit(500),
+      db.from("payment_methods").select("id, name, method_type, is_active, initial_balance").eq("user_id", userId).order("sort_order").limit(100),
     ]);
     if (eCat) throw eCat;
     if (eMoy) throw eMoy;
@@ -242,6 +243,38 @@ Deno.serve(async (req) => {
       const { error } = await db.from("transactions").upsert(lignes, { onConflict: "id", ignoreDuplicates: true });
       if (error) throw error;
       return json({ operations, moyens: listeMoyens });
+    }
+
+    if (c.action === "rapport") {
+      // Données du rapport PDF, au format « ReportSource » de src/lib/report-pdf.ts ; le document est mis en page par l'assistant.
+      if (c.debut > c.fin) return refus("Période invalide.");
+      const catsParId = new Map(categories.map((x) => [x.id, x]));
+      const moyensParId = new Map(tousMoyens.map((x) => [x.id, x]));
+      let balance = moyens.reduce((s, m) => s + Number(m.initial_balance), 0);
+      const operations: Record<string, unknown>[] = [];
+      for (let debut = 0; ; debut += 1000) {
+        const { data, error } = await db.from("transactions").select("amount, label, date, status, category_id, payment_method_id, account_id")
+          .eq("user_id", userId).order("date", { ascending: false }).order("created_at", { ascending: false }).order("id").range(debut, debut + 999);
+        if (error) throw error;
+        for (const t of data ?? []) {
+          const compte = moyensParId.get(t.payment_method_id ?? t.account_id);
+          const amount = Number(t.amount);
+          if (compte?.is_active) balance += amount;
+          const cat = catsParId.get(t.category_id);
+          if (t.status !== "Realized" || t.date < c.debut || t.date > c.fin || norm(cat?.name ?? "") === TRANSFERT) continue;
+          operations.push({ date: t.date, label: t.label, amount, category: cat?.name ?? "Sans rubrique", color: cat?.color ?? undefined, account: compte?.name ?? "Non précisé" });
+        }
+        if ((data?.length ?? 0) < 1000) break;
+      }
+      const [{ data: dettes, error: eDettes }, { data: profil }] = await Promise.all([
+        db.from("obligations").select("type, person_name, description, remaining_amount, due_date").eq("user_id", userId)
+          .in("status", ["active", "partially_paid"]).order("due_date", { ascending: true, nullsFirst: false }).limit(200),
+        db.from("profiles").select("full_name").eq("user_id", userId).maybeSingle(),
+      ]);
+      if (eDettes) throw eDettes;
+      const liste = (type: string) => (dettes ?? []).filter((d) => d.type === type)
+        .map((d) => ({ person: d.person_name, detail: d.description ?? "", amount: Number(d.remaining_amount), due: d.due_date }));
+      return json({ owner: profil?.full_name || undefined, balance, operations, toPay: liste("engagement"), toReceive: liste("creance") });
     }
 
     // consulter

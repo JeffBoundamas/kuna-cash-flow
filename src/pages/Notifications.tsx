@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, CheckCheck, Trash2, Bell, Coins, AlertTriangle, PartyPopper, HandCoins } from "lucide-react";
+import { ArrowLeft, CheckCheck, ChevronRight, Trash2, Bell, Coins, AlertTriangle, PartyPopper, HandCoins } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNotifications, useMarkAsRead, useMarkAllAsRead, useDeleteNotification } from "@/hooks/use-notifications";
+import { useObligations } from "@/hooks/use-obligations";
+import { notificationTarget } from "@/lib/notification-target";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
 import { motion, AnimatePresence } from "framer-motion";
@@ -20,6 +22,7 @@ const typeIcons: Record<string, typeof Bell> = {
 const NotificationsPage = () => {
   const navigate = useNavigate();
   const { data: notifications = [], isLoading } = useNotifications();
+  const { data: obligations = [] } = useObligations();
   const markAsRead = useMarkAsRead();
   const markAllAsRead = useMarkAllAsRead();
   const deleteNotification = useDeleteNotification();
@@ -27,9 +30,8 @@ const NotificationsPage = () => {
 
   const handleTap = (n: (typeof notifications)[0]) => {
     if (!n.is_read) markAsRead.mutate(n.id);
-    if (n.related_tontine_id) {
-      navigate(`/tontines/${n.related_tontine_id}`);
-    }
+    const target = notificationTarget(n, obligations);
+    if (target) navigate(target);
   };
 
   const hasUnread = notifications.some((n) => !n.is_read);
@@ -74,7 +76,7 @@ const NotificationsPage = () => {
           {notifications.map((n) => {
             const Icon = typeIcons[n.type] || Bell;
             const isGold = n.type === "pot_upcoming" || n.type === "pot_received";
-            const isLate = n.type === "cotisation_late";
+            const isLate = n.type === "cotisation_late" || n.type === "obligation_late";
 
             return (
               <motion.div
@@ -120,8 +122,13 @@ const NotificationsPage = () => {
                     <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
                       {n.body}
                     </p>
-                    <p className="text-[10px] text-muted-foreground/60 mt-1">
+                    <p className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
                       {formatDistanceToNow(new Date(n.created_at), { addSuffix: true, locale: fr })}
+                      {notificationTarget(n, obligations) && (
+                        <span className="flex items-center font-semibold text-primary">
+                          Ouvrir <ChevronRight className="h-4 w-4" />
+                        </span>
+                      )}
                     </p>
                   </div>
                   {!n.is_read && (
