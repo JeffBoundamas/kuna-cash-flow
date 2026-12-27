@@ -42,6 +42,8 @@ export const checkBalanceSufficiency = (
   // Only check outgoing (negative) amounts
   if (amount >= 0) return null;
   if (pm.allow_negative_balance) return null;
+  // Espèces et Mobile Money peuvent passer en négatif partout (ajout, transfert, objectif, tontine, obligation).
+  if (pm.method_type === "cash" || pm.method_type === "mobile_money") return null;
 
   const newBalance = pm.currentBalance + amount; // amount is negative
   if (newBalance < 0) {

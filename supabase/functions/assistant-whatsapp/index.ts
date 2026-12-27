@@ -38,6 +38,18 @@ const Corps = z.discriminatedUnion("action", [
   z.object({ ...base, action: z.literal("moyen"), ids: z.array(z.string().uuid()).min(1).max(10), moyen: z.string().min(1).max(80) }),
   z.object({ ...base, action: z.literal("annuler"), ids: z.array(z.string().uuid()).min(1).max(10) }),
   z.object({ ...base, action: z.literal("consulter"), debut: jour, fin: jour }),
+  z.object({ ...base, action: z.literal("lire"), ids: z.array(z.string().uuid()).max(20) }),
+  z.object({
+    ...base,
+    action: z.literal("modifier"),
+    id: z.string().uuid(),
+    type: z.enum(["depense", "revenu"]).optional(),
+    montant: z.number().int().min(1).max(1_000_000_000).optional(),
+    libelle: z.string().trim().min(1).max(120).optional(),
+    categorie: z.string().max(80).optional(),
+    moyen: z.string().max(80).nullable().optional(),
+    date: jour.optional(),
+  }),
 ]);
 
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -77,7 +89,9 @@ async function envoiConfirme(source: string, corps: string, preuve: string): Pro
 }
 
 interface Categorie { id: string; name: string; type: "Income" | "Expense" }
-interface Moyen { id: string; name: string; method_type: string }
+interface Moyen { id: string; name: string; method_type: string; is_active: boolean }
+interface Ligne { id: string; amount: number; label: string; date: string; category_id: string; payment_method_id: string | null; account_id: string | null }
+const COLONNES = "id, amount, label, date, category_id, payment_method_id, account_id";
 
 function trouverMoyen(moyens: Moyen[], demande: string): Moyen | null {
   const parId = moyens.find((m) => m.id === demande);
@@ -123,14 +137,77 @@ Deno.serve(async (req) => {
 
     const [{ data: cats, error: eCat }, { data: moys, error: eMoy }] = await Promise.all([
       db.from("categories").select("id, name, type").eq("user_id", userId).order("name").order("id").limit(500),
-      db.from("payment_methods").select("id, name, method_type").eq("user_id", userId).eq("is_active", true).order("sort_order").limit(100),
+      db.from("payment_methods").select("id, name, method_type, is_active").eq("user_id", userId).order("sort_order").limit(100),
     ]);
     if (eCat) throw eCat;
     if (eMoy) throw eMoy;
     const categories = (cats ?? []) as Categorie[];
-    const moyens = (moys ?? []) as Moyen[];
+    const tousMoyens = (moys ?? []) as Moyen[];
+    const moyens = tousMoyens.filter((m) => m.is_active);
     const listeMoyens = moyens.map((m) => ({ id: m.id, nom: m.name }));
     const noms = (type: Categorie["type"]) => [...new Set(categories.filter((x) => x.type === type && norm(x.name) !== TRANSFERT).map((x) => x.name))];
+
+    const decrire = (t: Ligne) => {
+      const compte = t.payment_method_id ?? t.account_id;
+      return {
+        id: t.id,
+        type: Number(t.amount) < 0 ? "depense" : "revenu",
+        montant: Math.abs(Number(t.amount)),
+        libelle: t.label,
+        categorie: categories.find((x) => x.id === t.category_id)?.name ?? "Sans catégorie",
+        moyen: tousMoyens.find((m) => m.id === compte)?.name ?? null,
+        date: t.date,
+      };
+    };
+    const estTransfert = (t: Ligne) => norm(categories.find((x) => x.id === t.category_id)?.name ?? "") === TRANSFERT;
+
+    // État réel des opérations suivies par l'assistant, puis les plus récentes saisies dans l'application.
+    if (c.action === "lire") {
+      const [suivies, recentes] = await Promise.all([
+        c.ids.length ? db.from("transactions").select(COLONNES).eq("user_id", userId).in("id", c.ids) : Promise.resolve({ data: [], error: null }),
+        db.from("transactions").select(COLONNES).eq("user_id", userId).order("date", { ascending: false }).order("created_at", { ascending: false }).limit(40),
+      ]);
+      if (suivies.error) throw suivies.error;
+      if (recentes.error) throw recentes.error;
+      const autres = ((recentes.data ?? []) as Ligne[]).filter((t) => !c.ids.includes(t.id) && !estTransfert(t)).slice(0, 15);
+      return json({ suivies: ((suivies.data ?? []) as Ligne[]).map(decrire), autres: autres.map(decrire) });
+    }
+
+    // Modification sur place : seuls les champs reçus changent, le reste garde ce qui a été fait dans l'application.
+    if (c.action === "modifier") {
+      const { data: t, error } = await db.from("transactions").select(COLONNES).eq("user_id", userId).eq("id", c.id).maybeSingle();
+      if (error) throw error;
+      if (!t) return refus("Cette opération n'existe plus dans Kuna.", 404);
+      const ligne = t as Ligne;
+      if (estTransfert(ligne)) return refus("Un transfert entre comptes se modifie dans l'application.");
+      const avant = decrire(ligne);
+      const type = c.type ?? avant.type;
+      const typeCat = type === "depense" ? "Expense" : "Income";
+      const maj: Record<string, unknown> = {};
+      if (c.categorie !== undefined || c.type !== undefined) {
+        const nom = norm(c.categorie ?? avant.categorie);
+        const cat = categories.find((x) => x.type === typeCat && norm(x.name) === nom && nom !== TRANSFERT);
+        if (!cat) return refus("Catégorie à préciser. Rien n'a été modifié.", 422, { categories: noms(typeCat) });
+        if (norm(avant.categorie) !== nom || c.type !== undefined) maj.category_id = cat.id;
+      }
+      if (c.montant !== undefined || c.type !== undefined) maj.amount = (type === "depense" ? -1 : 1) * (c.montant ?? avant.montant);
+      if (c.libelle !== undefined) maj.label = c.libelle;
+      if (c.date !== undefined) {
+        if (c.date > new Date(Date.now() + 3600e3).toISOString().slice(0, 10)) return refus("La date est dans le futur. Rien n'a été modifié.");
+        maj.date = c.date;
+      }
+      if (c.moyen !== undefined) {
+        const m = c.moyen === null ? null : trouverMoyen(moyens, c.moyen);
+        if (c.moyen !== null && !m) return refus("Moyen de paiement inconnu. Rien n'a été modifié.", 422, { moyens: listeMoyens });
+        maj.payment_method_id = m?.id ?? null;
+        maj.account_id = null; // ancien champ, comme dans l'application
+      }
+      if (!Object.keys(maj).length) return refus("Rien à modifier : précise ce qui change.");
+      const { data: apres, error: eMaj } = await db.from("transactions").update(maj).eq("user_id", userId).eq("id", c.id).select(COLONNES).maybeSingle();
+      if (eMaj) throw eMaj;
+      if (!apres) return refus("Cette opération n'existe plus dans Kuna.", 404);
+      return json({ avant, apres: decrire(apres as Ligne), moyens: listeMoyens });
+    }
 
     if (c.action === "contexte") return json({ depenses: noms("Expense"), revenus: noms("Income"), moyens: listeMoyens });
 
@@ -170,7 +247,7 @@ Deno.serve(async (req) => {
     // consulter
     if (c.debut > c.fin) return refus("Période invalide.");
     const parCategorie = new Map(categories.map((x) => [x.id, x]));
-    const parMoyen = new Map(moyens.map((x) => [x.id, x.name]));
+    const parMoyen = new Map(tousMoyens.map((x) => [x.id, x.name]));
     const totaux = { depenses: 0, revenus: 0, transferts: 0, nombre_depenses: 0, sans_moyen: 0 };
     const cumCat: Record<string, number> = {};
     const cumMoyen: Record<string, number> = {};
