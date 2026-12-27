@@ -4,3 +4,5 @@ project_id = "fdcjxbwktkuhbwxgziyn"
 verify_jwt = false
 [functions.send-whatsapp]
 verify_jwt = false
+[functions.assistant-whatsapp]
+verify_jwt = false
