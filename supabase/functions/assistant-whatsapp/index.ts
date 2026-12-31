@@ -19,6 +19,8 @@ const jour = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => {
   return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d;
 });
 const base = { source: z.string(), telephone: z.string().regex(/^\d{8,15}$/) };
+/** Identifiant de transaction Mobile Money complet, ex. « PP261231.1725.C01333 ». */
+const TID = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9.-]{3,59}$/);
 const Corps = z.discriminatedUnion("action", [
   z.object({ ...base, action: z.literal("contexte") }),
   z.object({
@@ -39,6 +41,38 @@ const Corps = z.discriminatedUnion("action", [
   z.object({ ...base, action: z.literal("annuler"), ids: z.array(z.string().uuid()).min(1).max(10) }),
   z.object({ ...base, action: z.literal("consulter"), debut: jour, fin: jour }),
   z.object({ ...base, action: z.literal("rapport"), debut: jour, fin: jour }),
+  z.object({
+    ...base,
+    action: z.literal("sms_contexte"),
+    sms: z.array(z.object({
+      tid: TID,
+      type: z.enum(["depense", "revenu"]),
+      montant: z.number().int().min(1).max(1_000_000_000),
+      date: jour,
+      contrepartie: z.string().max(120).nullable(),
+    })).min(1).max(10),
+  }),
+  z.object({
+    ...base,
+    action: z.literal("sms_noter"),
+    sms: z.object({
+      tid: TID,
+      nature: z.enum(["envoi", "reception", "paiement", "forfait", "retrait", "credit", "facture", "depot"]),
+      montant: z.number().int().min(1).max(1_000_000_000),
+      frais: z.number().int().min(0).max(10_000_000),
+      solde: z.number().nullable(),
+      contrepartie: z.string().max(120).nullable(),
+      reference: z.string().max(80).nullable(),
+      texte: z.string().max(1500),
+      date: jour,
+    }),
+    decision: z.enum(["enregistrer", "rattacher", "rejeter"]),
+    type: z.enum(["depense", "revenu"]),
+    libelle: z.string().trim().min(1).max(120),
+    categorie: z.string().max(80),
+    moyen: z.string().max(80).nullable(),
+    rattacher_id: z.string().uuid().nullable(),
+  }),
   z.object({ ...base, action: z.literal("lire"), ids: z.array(z.string().uuid()).max(20) }),
   z.object({
     ...base,
@@ -89,10 +123,28 @@ async function envoiConfirme(source: string, corps: string, preuve: string): Pro
   }
 }
 
+
+// SMS Mobile Money transférés à l'assistant : le TID est gardé dans sms_imports (index unique par utilisateur), comme l'import de l'application.
+const TYPE_SMS: Record<string, string> = {
+  envoi: "transfer_out", retrait: "transfer_out", reception: "transfer_in", depot: "transfer_in",
+  paiement: "merchant_payment", facture: "bill_payment", forfait: "bundle", credit: "bundle",
+};
+/** Nom seul pour comparer les contreparties : « 074458816 PAUL ZUE » = « Paul Zue ». */
+const nomSeul = (s: string | null) => norm((s ?? "").replace(/\d/g, " "));
+/** Les numéros de téléphone ne sont gardés que par leurs 3 derniers chiffres. */
+const masquerNumeros = (s: string) => s.replace(/\b(\d{2,})(\d{3})\b/g, (_m, a: string, b: string) => `${"•".repeat(Math.min(a.length, 6))}${b}`);
+const ressembleTid = (s: string | null) => !!s && /^[A-Z]{2}\d{6}/i.test(s.trim());
+const jourDecale = (d: string, n: number) => {
+  const t = new Date(`${d}T00:00:00Z`);
+  t.setUTCDate(t.getUTCDate() + n);
+  return t.toISOString().slice(0, 10);
+};
+
 interface Categorie { id: string; name: string; type: "Income" | "Expense"; color: string | null }
 interface Moyen { id: string; name: string; method_type: string; is_active: boolean; initial_balance: number }
 interface Ligne { id: string; amount: number; label: string; date: string; category_id: string; payment_method_id: string | null; account_id: string | null }
 const COLONNES = "id, amount, label, date, category_id, payment_method_id, account_id";
+const COLONNES_REF = "id, amount, label, date, category_id, payment_method_id, account_id, sms_reference";
 
 function trouverMoyen(moyens: Moyen[], demande: string): Moyen | null {
   const parId = moyens.find((m) => m.id === demande);
@@ -208,6 +260,180 @@ Deno.serve(async (req) => {
       if (eMaj) throw eMaj;
       if (!apres) return refus("Cette opération n'existe plus dans Kuna.", 404);
       return json({ avant, apres: decrire(apres as Ligne), moyens: listeMoyens });
+    }
+
+    if (c.action === "sms_contexte" || c.action === "sms_noter") {
+      const tids = c.action === "sms_contexte" ? c.sms.map((x) => x.tid) : [c.sms.tid];
+      const [imports, parRef, lies] = await Promise.all([
+        db.from("sms_imports").select("transaction_id, status, linked_transaction_id, parsed_recipient, created_at").eq("user_id", userId).in("transaction_id", tids),
+        db.from("transactions").select(COLONNES_REF).eq("user_id", userId).in("sms_reference", tids),
+        db.from("sms_imports").select("linked_transaction_id").eq("user_id", userId).not("linked_transaction_id", "is", null).order("created_at", { ascending: false }).limit(1000),
+      ]);
+      if (imports.error) throw imports.error;
+      if (parRef.error) throw parRef.error;
+      if (lies.error) throw lies.error;
+      const dejaLies = new Set((lies.data ?? []).map((x) => x.linked_transaction_id as string));
+      const lignesRef = (parRef.data ?? []) as (Ligne & { sms_reference: string })[];
+
+      /** Ce que Kuna sait déjà de ce TID : enregistré (avec l'opération), écarté, ou rien (ou une opération supprimée depuis). */
+      const connu = async (tid: string) => {
+        const imp = (imports.data ?? []).find((x) => x.transaction_id === tid);
+        let op: Ligne | null = lignesRef.find((t) => t.sms_reference === tid) ?? null;
+        if (!op && imp?.linked_transaction_id) {
+          const { data, error } = await db.from("transactions").select(COLONNES).eq("user_id", userId).eq("id", imp.linked_transaction_id).maybeSingle();
+          if (error) throw error;
+          op = (data as Ligne | null) ?? null;
+        }
+        if (imp?.status === "rejected") return { statut: "ecarte", operation: null };
+        if (op) return { statut: "enregistre", operation: decrire(op) };
+        return null;
+      };
+
+      if (c.action === "sms_contexte") {
+        const depuis = jourDecale(new Date(Date.now() + 3600e3).toISOString().slice(0, 10), -180);
+        const [freq, histo, reglage] = await Promise.all([
+          db.from("transactions").select("category_id").eq("user_id", userId).gte("date", depuis).limit(5000),
+          db.from("sms_imports").select("transaction_id, parsed_recipient, linked_transaction_id, created_at").eq("user_id", userId).eq("status", "confirmed").not("parsed_recipient", "is", null).order("created_at", { ascending: false }).limit(300),
+          db.from("sms_settings").select("category_mappings").eq("user_id", userId).maybeSingle(),
+        ]);
+        if (freq.error) throw freq.error;
+        if (histo.error) throw histo.error;
+        const compte: Record<string, number> = {};
+        for (const t of freq.data ?? []) compte[t.category_id] = (compte[t.category_id] ?? 0) + 1;
+        const frequentes = (type: Categorie["type"]) => {
+          const vus = new Set<string>();
+          return categories
+            .filter((x) => x.type === type && norm(x.name) !== TRANSFERT)
+            .sort((a, b) => (compte[b.id] ?? 0) - (compte[a.id] ?? 0))
+            .map((x) => x.name)
+            .filter((n) => !vus.has(n) && vus.add(n));
+        };
+        const mappings = ((reglage.data?.category_mappings ?? []) as { keyword?: string; category?: string }[]).filter((m) => m.keyword && m.category);
+
+        /** Catégorie déjà donnée à cette contrepartie : SMS confirmés d'abord, puis libellés, puis mots-clés des réglages SMS. */
+        const suggerer = async (contrepartie: string | null, type: "depense" | "revenu"): Promise<string | null> => {
+          const nom = nomSeul(contrepartie);
+          if (nom.length < 3) return null;
+          const typeCat = type === "depense" ? "Expense" : "Income";
+          const valable = (id: string | null | undefined) => {
+            const cat = categories.find((x) => x.id === id);
+            return cat && cat.type === typeCat && norm(cat.name) !== TRANSFERT ? cat.name : null;
+          };
+          for (const h of (histo.data ?? []).filter((x) => nomSeul(x.parsed_recipient) === nom).slice(0, 5)) {
+            const { data } = h.linked_transaction_id
+              ? await db.from("transactions").select("category_id").eq("user_id", userId).eq("id", h.linked_transaction_id).maybeSingle()
+              : await db.from("transactions").select("category_id").eq("user_id", userId).eq("sms_reference", h.transaction_id).limit(1).maybeSingle();
+            const n = valable(data?.category_id);
+            if (n) return n;
+          }
+          const { data: proches } = await db.from("transactions").select("label, category_id").eq("user_id", userId).ilike("label", `%${nom.split(" ").sort((a, b) => b.length - a.length)[0]}%`).order("date", { ascending: false }).limit(30);
+          for (const t of proches ?? []) {
+            const n = norm(t.label).includes(nom) ? valable(t.category_id) : null;
+            if (n) return n;
+          }
+          const m = mappings.find((x) => nom.includes(norm(x.keyword!)));
+          return m ? valable(categories.find((x) => x.type === typeCat && norm(x.name) === norm(m.category!))?.id) : null;
+        };
+
+        const lignes = [];
+        for (const x of c.sms) {
+          const deja = await connu(x.tid);
+          let candidats: ReturnType<typeof decrire>[] = [];
+          if (!deja) {
+            const { data, error } = await db.from("transactions").select(COLONNES_REF).eq("user_id", userId)
+              .eq("amount", x.type === "depense" ? -x.montant : x.montant).gte("date", jourDecale(x.date, -3)).lte("date", jourDecale(x.date, 1))
+              .order("date", { ascending: false }).limit(10);
+            if (error) throw error;
+            candidats = ((data ?? []) as (Ligne & { sms_reference: string | null })[])
+              .filter((t) => !dejaLies.has(t.id) && !ressembleTid(t.sms_reference) && !estTransfert(t))
+              .slice(0, 3)
+              .map(decrire);
+          }
+          lignes.push({ tid: x.tid, connu: deja, candidats, categorie: deja ? null : await suggerer(x.contrepartie, x.type) });
+        }
+        return json({ lignes, frequentes: { depenses: frequentes("Expense").slice(0, 9), revenus: frequentes("Income").slice(0, 9) }, moyens: listeMoyens });
+      }
+
+      // sms_noter : rien ne se crée deux fois pour un même TID (identifiants fixes + index unique de sms_imports).
+      const s = c.sms;
+      const deja = await connu(s.tid);
+      if (deja) return json({ etat: deja.statut === "ecarte" ? "deja_ecarte" : "deja_enregistre", operation: deja.operation, operations: [] });
+      const trace = (status: "confirmed" | "rejected", lie: string | null) =>
+        db.from("sms_imports").upsert({
+          user_id: userId, raw_text: masquerNumeros(s.texte).slice(0, 1500), transaction_id: s.tid, parsed_type: TYPE_SMS[s.nature],
+          parsed_amount: s.montant, parsed_fees: s.frais, parsed_balance: s.solde, parsed_recipient: s.contrepartie ? masquerNumeros(s.contrepartie) : null,
+          parsed_reference: s.reference, status, linked_transaction_id: lie,
+        }, { onConflict: "user_id,transaction_id" });
+
+      if (c.decision === "rejeter") {
+        const { error } = await trace("rejected", null);
+        if (error) throw error;
+        return json({ etat: "ecarte", operation: null, operations: [] });
+      }
+
+      const aujourdhui = new Date(Date.now() + 3600e3).toISOString().slice(0, 10);
+      const date = s.date > aujourdhui ? aujourdhui : s.date;
+      const m = c.moyen ? trouverMoyen(moyens, c.moyen) : null;
+      const sansTransfert = categories.filter((x) => norm(x.name) !== TRANSFERT);
+      const categorieDe = (type: Categorie["type"], nom: string) =>
+        sansTransfert.find((x) => x.type === type && norm(x.name) === norm(nom)) ?? (type === "Expense" ? sansTransfert.find((x) => x.type === type && norm(x.name) === "divers") : undefined);
+      const lignes: Record<string, unknown>[] = [];
+      const ligne = async (rang: string, montant: number, cat: Categorie, libelle: string, moyenId: string | null, reference: string) => {
+        const id = await idOperation(userId, `sms:${s.tid}`, rang);
+        lignes.push({ id, user_id: userId, category_id: cat.id, label: libelle, date, sms_reference: reference, amount: montant, payment_method_id: moyenId });
+        return id;
+      };
+      if (s.frais > 0) {
+        const catFrais = sansTransfert.find((x) => x.type === "Expense" && norm(x.name).includes("frais"))
+          ?? sansTransfert.find((x) => x.type === "Expense" && norm(x.name) === "mobile money") ?? categorieDe("Expense", "divers");
+        if (!catFrais) return refus("Aucune catégorie pour les frais. Rien n'a été noté.", 422, { categories: noms("Expense") });
+        await ligne("1", -s.frais, catFrais, `Frais ${m?.name ?? "Mobile Money"}`.slice(0, 120), m?.id ?? null, `${s.tid} frais`);
+      }
+
+      let principal: string;
+      if (c.decision === "rattacher") {
+        if (!c.rattacher_id) return refus("Opération à rattacher absente.");
+        const { data: t, error } = await db.from("transactions").select(COLONNES_REF).eq("user_id", userId).eq("id", c.rattacher_id).maybeSingle();
+        if (error) throw error;
+        if (!t) return refus("Cette opération n'existe plus dans Kuna. Rien n'a été noté.", 404);
+        const x = t as Ligne & { sms_reference: string | null };
+        if (dejaLies.has(x.id) || ressembleTid(x.sms_reference)) return refus("Cette opération est déjà rattachée à un autre SMS. Rien n'a été noté.");
+        if (Math.abs(Number(x.amount)) !== s.montant) return refus("Le montant de cette opération ne correspond pas au SMS. Rien n'a été noté.");
+        const maj: Record<string, unknown> = {};
+        if (!x.sms_reference || x.sms_reference === NOTE) maj.sms_reference = s.tid;
+        if (!x.payment_method_id && !x.account_id && m) maj.payment_method_id = m.id;
+        if (Object.keys(maj).length) {
+          const { error: eMaj } = await db.from("transactions").update(maj).eq("user_id", userId).eq("id", x.id);
+          if (eMaj) throw eMaj;
+        }
+        principal = x.id;
+      } else if (s.nature === "retrait" && m && moyens.filter((y) => y.method_type === "cash").length === 1) {
+        // Retrait chez un agent : l'argent passe du compte Mobile Money aux espèces, comme un transfert de l'application.
+        const cash = moyens.find((y) => y.method_type === "cash")!;
+        let cat = categories.filter((x) => x.type === "Expense" && norm(x.name) === TRANSFERT)[0];
+        if (!cat) {
+          const { data, error } = await db.from("categories").insert({ user_id: userId, name: "Transfert interne", type: "Expense", nature: "Essential", color: "gray" }).select("id, name, type, color").single();
+          if (error) throw error;
+          cat = data as Categorie;
+        }
+        principal = await ligne("0", -s.montant, cat, `Transfert vers ${cash.name}`, m.id, s.tid);
+        await ligne("2", s.montant, cat, `Transfert depuis ${m.name}`, cash.id, `${s.tid} retrait`);
+      } else {
+        const type = c.type === "depense" ? "Expense" : "Income";
+        const cat = categorieDe(type, c.categorie);
+        if (!cat) return refus(`Catégorie inconnue pour « ${c.libelle} ». Rien n'a été noté.`, 422, { categories: noms(type) });
+        principal = await ligne("0", c.type === "depense" ? -s.montant : s.montant, cat, c.libelle, m?.id ?? null, s.tid);
+      }
+      if (lignes.length) {
+        const { error } = await db.from("transactions").upsert(lignes, { onConflict: "id", ignoreDuplicates: true });
+        if (error) throw error;
+      }
+      const { error: eTrace } = await trace("confirmed", principal);
+      if (eTrace) throw eTrace;
+      const { data: finales, error: eFin } = await db.from("transactions").select(COLONNES).eq("user_id", userId).in("id", [principal, ...lignes.map((l) => l.id as string)]);
+      if (eFin) throw eFin;
+      const toutes = ((finales ?? []) as Ligne[]).map(decrire);
+      return json({ etat: c.decision === "rattacher" ? "rattache" : "enregistre", operation: toutes.find((o) => o.id === principal) ?? null, operations: toutes });
     }
 
     if (c.action === "contexte") return json({ depenses: noms("Expense"), revenus: noms("Income"), moyens: listeMoyens });
