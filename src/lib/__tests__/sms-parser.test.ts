@@ -67,4 +67,10 @@ Vous avez envoye 10300F au 077123456 Jean.Frais 200F. Nouveau Solde 45000F.TID:A
       expect(results[1].parsed.type).toBe("transfer_out");
     });
   });
+
+  it("garde le TID complet, sans le point final", () => {
+    const sms = "Vous avez envoye 72100F au 074458816 PAUL ZUE.Frais 450F. Nouveau Solde 149757.78F.TID:PP261231.1725.C01333.";
+    expect(parseSms(sms)?.tid).toBe("PP261231.1725.C01333");
+    expect(parseSms(sms)?.fees).toBe(450);
+  });
 });

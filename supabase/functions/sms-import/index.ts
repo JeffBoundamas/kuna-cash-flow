@@ -19,8 +19,8 @@ function parseBalance(raw: string): number | null {
 }
 
 function extractTid(text: string): string | null {
-  const match = text.match(/TID\s*:\s*([A-Z0-9.]+)/i);
-  return match ? match[1].replace(/\.$/, "") : null;
+  const match = text.match(/[Tt][Ii][Dd]\s*:\s*([A-Z0-9]+(?:\.[A-Z0-9]+)*)/);
+  return match ? match[1] : null;
 }
 
 interface ParsedSms {

@@ -7,6 +7,8 @@ import { parseSms, parseBulkSms, getSmsTypeLabel, type ParsedSms } from "@/lib/s
 import { useCategories } from "@/hooks/use-categories";
 import { useActivePaymentMethods } from "@/hooks/use-payment-methods";
 import { useAddTransaction } from "@/hooks/use-transactions";
+import { useAuth } from "@/contexts/AuthContext";
+import { ensureCategory } from "@/lib/ensure-category";
 import { useCreateSmsImport, useUpdateSmsImport, useCheckDuplicateTid, useSmsImports, useSmsSettings } from "@/hooks/use-sms-imports";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -46,6 +48,7 @@ const SmsImport = () => {
   const { data: paymentMethods = [] } = useActivePaymentMethods();
   const { data: imports = [] } = useSmsImports();
   const { data: smsSettings } = useSmsSettings();
+  const { user } = useAuth();
   const addTransaction = useAddTransaction();
   const createSmsImport = useCreateSmsImport();
   const updateSmsImport = useUpdateSmsImport();
@@ -140,6 +143,23 @@ const SmsImport = () => {
         payment_method_id: item.selectedPaymentMethodId,
         date: new Date().toISOString().slice(0, 10),
       });
+
+      // Frais : une ligne à part, pour voir ce que coûte le moyen de paiement.
+      if (item.parsed.fees > 0) {
+        const existante = expenseCategories.find(c => c.name.toLowerCase().includes("frais"));
+        const fraisCat = existante?.id ?? (user ? await ensureCategory(user.id, { name: "Frais Mobile Money", type: "Expense", nature: "Essential", color: "amber" }) : null);
+        if (fraisCat) {
+          const moyen = paymentMethods.find(p => p.id === item.selectedPaymentMethodId)?.name ?? "Mobile Money";
+          await addTransaction.mutateAsync({
+            category_id: fraisCat,
+            amount: -item.parsed.fees,
+            label: `Frais ${moyen}`,
+            sms_reference: `${item.parsed.tid} frais`,
+            payment_method_id: item.selectedPaymentMethodId,
+            date: new Date().toISOString().slice(0, 10),
+          });
+        }
+      }
 
       // Create sms_import record
       await createSmsImport.mutateAsync({

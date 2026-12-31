@@ -47,9 +47,9 @@ function parseBalance(raw: string): number | null {
   return isNaN(num) ? null : num;
 }
 
-/** Extract TID from various formats */
+/** TID complet, points compris : « TID:PP261231.1725.C01333. » → « PP261231.1725.C01333 » (le seul « PP261231 » serait le même pour tous les envois du jour). */
 function extractTid(text: string): string | null {
-  const match = text.match(/TID\s*:\s*([A-Z0-9]+)/i);
+  const match = text.match(/[Tt][Ii][Dd]\s*:\s*([A-Z0-9]+(?:\.[A-Z0-9]+)*)/);
   return match ? match[1] : null;
 }
 
